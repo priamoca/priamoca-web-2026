@@ -48,6 +48,11 @@ export interface PriamitoActorState {
   posY: number;
   opacity: number;
   floatT: number; // Continuous flight phase across 20%..70%
+  blendFrame?: {
+    nextFrameSrc: string;
+    primaryOpacity: number;
+    nextOpacity: number;
+  };
   crossfadeBack?: {
     frameSrc: string;
     scale: number;
@@ -64,8 +69,9 @@ export const BACK_FLOATING_FRAMES: string[] = [
   '/assets/aistudio/IMG_2615_7427b925.PNG',
 ];
 
-// Reference span preserving exact 0%..64% frame & bobbing timing when advancing 06_ruptura to 64%
-const BACK_FLIGHT_PHASE_SPAN = 48;
+// Spans matching the 50/50 Bridge (20%..35%) & El Ávila (35%..70%) balance
+const BACK_FLIGHT_PHASE_SPAN = 15;
+const TOTAL_FLIGHT_PHASE_SPAN = 50;
 
 export const PRIAMITO_SEGMENTS: PriamitoSegmentDef[] = [
   {
@@ -131,9 +137,9 @@ export const PRIAMITO_SEGMENTS: PriamitoSegmentDef[] = [
   {
     id: '05_flotacion_espalda',
     clipName: 'float_back',
-    description: 'Desde la barrera de luz al 20% hasta el 64% flota horizontalmente de espaldas por el túnel',
+    description: 'Desde la barrera de luz al 20% hasta el 35% flota horizontalmente de espaldas sobre el puente',
     startPct: 20,
-    endPct: 64,
+    endPct: 35,
     frameCount: 6,
     aspectRatio: 1254 / 1254, // 1:1
     frames: BACK_FLOATING_FRAMES,
@@ -141,8 +147,8 @@ export const PRIAMITO_SEGMENTS: PriamitoSegmentDef[] = [
   {
     id: '06_ruptura',
     clipName: 'break',
-    description: 'Entre 64% y 65% gira hacia el frente entre fragmentos y vuela de frente hasta el 70% hacia el plotter Roland',
-    startPct: 64,
+    description: 'Entre 35% y 36.2% gira hacia el frente entre luz blanca y vuela de frente sobre El Ávila hasta el 70% hacia el plotter Roland',
+    startPct: 35,
     endPct: 70,
     frameCount: 9,
     aspectRatio: 724 / 244,
@@ -192,7 +198,7 @@ export function getPriamitoState(progress: number): PriamitoActorState {
       posX: 0,
       posY: 0,
       opacity: 0,
-      floatT: pct < 11 ? 0 : (70 - 20) / BACK_FLIGHT_PHASE_SPAN,
+      floatT: pct < 11 ? 0 : (70 - 20) / TOTAL_FLIGHT_PHASE_SPAN,
     };
   }
 
@@ -203,19 +209,46 @@ export function getPriamitoState(progress: number): PriamitoActorState {
   }
 
   const segmentRange = seg.endPct - seg.startPct;
-  // Preserve exact 20%..62% phase & frame progression using BACK_FLIGHT_PHASE_SPAN (48%)
   const phaseDenominator = seg.id === '05_flotacion_espalda' ? BACK_FLIGHT_PHASE_SPAN : segmentRange;
   const localT = Math.min(1, Math.max(0, (pct - seg.startPct) / phaseDenominator));
-  const continuousFloatT = Math.max(0, (pct - 20) / BACK_FLIGHT_PHASE_SPAN);
+  const continuousFloatT = Math.max(0, (pct - 20) / TOTAL_FLIGHT_PHASE_SPAN);
 
   // Deterministic frame calculation:
-  // For 06_ruptura (64%->70%), ease gently past standing frame so by 65% he is already in front-floating flight (frame 003+)
+  // For 06_ruptura (35%->70%), use a C1-smooth progression and sub-frame optical crossfade
+  // so Priamito glides continuously across El Ávila with zero discrete frame snaps.
+  const smoothT = localT * localT * (3 - 2 * localT);
   const frameProgress =
-    seg.id === '06_ruptura' ? Math.min(1, 0.08 + localT * 0.92) : localT;
-  const frameIndex = Math.min(
-    seg.frameCount - 1,
-    Math.max(0, Math.round(frameProgress * (seg.frameCount - 1)))
-  );
+    seg.id === '06_ruptura'
+      ? Math.min(1, 0.08 + (0.72 * localT + 0.28 * smoothT) * 0.92)
+      : localT;
+
+  let frameIndex: number;
+  let blendFrame: PriamitoActorState['blendFrame'];
+
+  if (seg.id === '06_ruptura') {
+    const exactFrame = frameProgress * (seg.frameCount - 1);
+    const idxA = Math.min(seg.frameCount - 1, Math.max(0, Math.floor(exactFrame)));
+    const idxB = Math.min(seg.frameCount - 1, idxA + 1);
+    const frac = exactFrame - idxA;
+    frameIndex = idxA;
+
+    if (idxB !== idxA && frac > 0.001) {
+      const smoothstep = (edge0: number, edge1: number, x: number) => {
+        const t = Math.min(1, Math.max(0, (x - edge0) / (edge1 - edge0)));
+        return t * t * (3 - 2 * t);
+      };
+      blendFrame = {
+        nextFrameSrc: seg.frames[idxB],
+        primaryOpacity: 1 - smoothstep(0.32, 1.0, frac),
+        nextOpacity: smoothstep(0.0, 0.68, frac),
+      };
+    }
+  } else {
+    frameIndex = Math.min(
+      seg.frameCount - 1,
+      Math.max(0, Math.round(frameProgress * (seg.frameCount - 1)))
+    );
+  }
   const frameSrc = seg.frames[frameIndex];
 
   let scale = 1.0;
@@ -240,26 +273,26 @@ export function getPriamitoState(progress: number): PriamitoActorState {
     posX = 3 - localT * 3;
     posY = localT * 1.5;
   } else if (seg.id === '05_flotacion_espalda') {
-    // 20% to 64%: Identical frame & bobbing behavior up to 62% and cleanly up to 64%
+    // 20% to 35%: Smooth back-flight across all 6 frames while preserving continuous bobbing phase
     const charHeights = [0.23, 0.36, 0.68, 0.95, 0.93, 0.94];
     const effectiveScale = 0.56 + localT * 0.09;
     const normFactor = 0.94 / (charHeights[frameIndex] || 0.94);
     scale = effectiveScale * normFactor;
 
-    const floatBob = Math.sin(localT * Math.PI * 3) * 4;
-    posX = Math.sin(localT * Math.PI * 2) * 8;
+    const floatBob = Math.sin(continuousFloatT * Math.PI * 3) * 4;
+    posX = Math.sin(continuousFloatT * Math.PI * 2) * 8;
     posY = floatBob;
   } else if (seg.id === '06_ruptura') {
-    // 64% to 70%: Reuses existing front-facing floating clip without duplicating clips.
-    // Visual character height of 06_ruptura (~0.92 char_h in 62vh box) matches IMG_2615 (0.94 char_h at 0.6425 scale -> 0.656).
-    scale = 0.656 + Math.pow(localT, 1.15) * 0.165;
+    // 35% to 70%: Reuses front-facing floating clip smoothly coupled to continuous float motion over El Ávila
+    const scaleEase = 0.4 * localT + 0.6 * smoothT;
+    scale = 0.656 + scaleEase * 0.165;
     posX = Math.sin(continuousFloatT * Math.PI * 2) * 8 * (1 - localT * 0.5);
     posY = Math.sin(continuousFloatT * Math.PI * 3) * 4 * (1 - localT * 0.5);
 
-    // Between 64% and 65%, cross-blend seamlessly from back flight (IMG_2615) into front floating (06_ruptura)
-    if (pct < 65.0) {
-      const blendT = Math.min(1, Math.max(0, pct - 64.0));
-      const backScale = 0.56 + continuousFloatT * 0.09;
+    // Between 35% and 36.2%, cross-blend seamlessly from back flight (IMG_2615) into front floating (06_ruptura)
+    if (pct < 36.2) {
+      const blendT = Math.min(1, Math.max(0, (pct - 35.0) / 1.2));
+      const backScale = 0.65;
       crossfadeBack = {
         frameSrc: BACK_FLOATING_FRAMES[BACK_FLOATING_FRAMES.length - 1],
         scale: backScale,
@@ -269,9 +302,8 @@ export function getPriamitoState(progress: number): PriamitoActorState {
   }
 
   // Smooth opacity curve:
-  // - 0%-62% untouched
-  // - 64%-65%: front clip fades 0 -> 1 cleanly as back clip fades 1 -> 0
-  // - 65%-69.2%: full front floating at 1.0
+  // - 35%-36.2%: front clip fades 0 -> 1 cleanly as back clip fades 1 -> 0
+  // - 36.2%-69.2%: full front floating at 1.0 over El Ávila
   // - 69.2%-70%: smooth handoff into Roland TrueVIS scene
   let opacity = 1.0;
   if (pct < 11.4) {
@@ -280,8 +312,8 @@ export function getPriamitoState(progress: number): PriamitoActorState {
     opacity = Math.max(0.25, 1 - (pct - 19.6) / 0.55);
   } else if (pct >= 20.0 && pct < 20.8) {
     opacity = Math.min(1, 0.15 + ((pct - 20.0) / 0.8) * 0.85);
-  } else if (pct >= 64.0 && pct < 65.0) {
-    opacity = Math.min(1, Math.max(0, pct - 64.0));
+  } else if (pct >= 35.0 && pct < 36.2) {
+    opacity = Math.min(1, Math.max(0, (pct - 35.0) / 1.2));
   } else if (pct > 69.2) {
     opacity = Math.max(0, 1 - (pct - 69.2) / 0.8);
   }
@@ -301,6 +333,7 @@ export function getPriamitoState(progress: number): PriamitoActorState {
     posY,
     opacity,
     floatT: continuousFloatT,
+    blendFrame,
     crossfadeBack,
   };
 }

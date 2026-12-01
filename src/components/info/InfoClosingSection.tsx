@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion, useReducedMotion } from 'motion/react';
-import { Check, Copy } from 'lucide-react';
+import { Loader2, CheckCircle2, AlertCircle } from 'lucide-react';
 import { COMPANY_INFO } from '../../data/companyData';
 import { INFO_VERTICAL_LIST, type InfoRoutePath } from '../../data/infoLandingData';
+import { submitSolicitudToSheet, type SolicitudOrigen } from '../../utils/solicitudesClient';
 
 interface InfoClosingSectionProps {
   contextLabel: string;
@@ -16,6 +17,18 @@ interface ContactFields {
   email: string;
   telefono: string;
   mensaje: string;
+  websiteTrap: string;
+}
+
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const PHONE_CHARS_REGEX = /^\+?[\d\s().-]{7,24}$/;
+
+function resolveInfoOrigin(contextLabel: string): SolicitudOrigen {
+  const normalized = contextLabel.trim().toUpperCase();
+  if (normalized === 'IMPRESIÓN') return 'INFO — IMPRESIÓN';
+  if (normalized === 'EXPERIENCIAS') return 'INFO — EXPERIENCIAS';
+  if (normalized === 'IMAGEN DE MARCA') return 'INFO — IMAGEN DE MARCA';
+  return 'INFO — PORTADA';
 }
 
 export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
@@ -30,10 +43,14 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
     email: '',
     telefono: '',
     mensaje: '',
+    websiteTrap: '',
   });
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [preparedBody, setPreparedBody] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  const [successMsg, setSuccessMsg] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const mountTimestampRef = useRef<number>(Date.now());
+  const lastSubmissionRef = useRef<{ signature: string; at: number } | null>(null);
 
   const buildSummary = () =>
     [
@@ -47,30 +64,89 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
       form.mensaje.trim(),
     ].join('\n');
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
     setErrorMsg(null);
+    setSuccessMsg(null);
 
-    if (!form.nombre.trim()) {
+    if (form.websiteTrap.trim() !== '') {
+      setErrorMsg('No pudimos procesar la solicitud. Por favor intenta nuevamente.');
+      return;
+    }
+
+    if (Date.now() - mountTimestampRef.current < 1200) {
+      setErrorMsg('Por favor verifica tus datos e intenta enviar nuevamente.');
+      return;
+    }
+
+    if (!form.nombre.trim() || form.nombre.trim().length < 2) {
       setErrorMsg('Por favor ingresa tu nombre.');
       return;
     }
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim())) {
+    if (!form.email.trim() || !EMAIL_REGEX.test(form.email.trim())) {
       setErrorMsg('Por favor ingresa un correo electrónico válido.');
       return;
+    }
+    if (form.telefono.trim()) {
+      const digits = form.telefono.replace(/\D/g, '');
+      if (!PHONE_CHARS_REGEX.test(form.telefono.trim()) || digits.length < 7 || digits.length > 15) {
+        setErrorMsg('Por favor ingresa un teléfono válido o déjalo vacío.');
+        return;
+      }
     }
     if (!form.mensaje.trim()) {
       setErrorMsg('Cuéntanos brevemente en qué te podemos ayudar.');
       return;
     }
 
-    const body = buildSummary();
-    setPreparedBody(body);
+    const origen = resolveInfoOrigin(contextLabel);
+    const signature = `${origen}|${form.email.trim().toLowerCase()}|${form.telefono.replace(/\D/g, '')}|${form.mensaje.trim().slice(0, 80)}`;
+    if (
+      lastSubmissionRef.current &&
+      lastSubmissionRef.current.signature === signature &&
+      Date.now() - lastSubmissionRef.current.at < 30000
+    ) {
+      setErrorMsg('Ya registramos esta solicitud hace unos segundos. Espera un momento antes de reenviarla.');
+      return;
+    }
 
-    const subject = `Nueva consulta (${contextLabel}) — ${form.nombre.trim()}`;
-    window.location.href = `mailto:${COMPANY_INFO.email}?subject=${encodeURIComponent(
-      subject
-    )}&body=${encodeURIComponent(body)}`;
+    setIsSubmitting(true);
+
+    const result = await submitSolicitudToSheet({
+      origen,
+      nombre: form.nombre.trim(),
+      empresa: form.empresa.trim(),
+      email: form.email.trim(),
+      telefono: form.telefono.trim(),
+      servicio: contextLabel !== 'Portada /info' ? contextLabel : undefined,
+      descripcion: form.mensaje.trim(),
+      websiteTrap: form.websiteTrap,
+      formStartedAt: mountTimestampRef.current,
+    });
+
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      setErrorMsg(
+        result.error ||
+          'No se pudo guardar tu solicitud en este momento. Intenta nuevamente o contáctanos por WhatsApp.'
+      );
+      return;
+    }
+
+    lastSubmissionRef.current = { signature, at: Date.now() };
+    setForm({
+      nombre: '',
+      empresa: '',
+      email: '',
+      telefono: '',
+      mensaje: '',
+      websiteTrap: '',
+    });
+    setSuccessMsg(
+      `¡Gracias! Solicitud registrada correctamente (${result.id || 'NUEVO'}). Nuestro equipo te contactará pronto.`
+    );
   };
 
   const handleWhatsApp = () => {
@@ -81,17 +157,6 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
       '_blank',
       'noopener,noreferrer'
     );
-  };
-
-  const handleCopy = async () => {
-    if (!preparedBody) return;
-    try {
-      await navigator.clipboard.writeText(preparedBody);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2400);
-    } catch {
-      // Clipboard unavailable
-    }
   };
 
   return (
@@ -124,7 +189,19 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
               <span className="text-[#0B7E32] dark:text-[#21E45B]">JUNTOS?</span>
             </h2>
 
-            <form onSubmit={handleSubmit} className="mt-10 sm:mt-12 space-y-8" noValidate>
+            <form onSubmit={handleSubmit} className="mt-10 sm:mt-12 space-y-8 relative" noValidate>
+              <div aria-hidden="true" className="absolute left-[-9999px] top-auto w-px h-px overflow-hidden">
+                <label htmlFor="priamo-info-website-trap">Sitio web</label>
+                <input
+                  id="priamo-info-website-trap"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={form.websiteTrap}
+                  onChange={(e) => setForm({ ...form, websiteTrap: e.target.value })}
+                />
+              </div>
               {/* Row 1: Nombre & Empresa (opcional) */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-8 sm:gap-10">
                 <div>
@@ -218,9 +295,20 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
               {errorMsg && (
                 <p
                   role="alert"
-                  className="text-xs font-semibold text-red-600 dark:text-red-400"
+                  className="text-xs font-semibold text-red-600 dark:text-red-400 flex items-center gap-1.5"
                 >
-                  {errorMsg}
+                  <AlertCircle className="w-3.5 h-3.5 shrink-0" />
+                  <span>{errorMsg}</span>
+                </p>
+              )}
+
+              {successMsg && (
+                <p
+                  role="status"
+                  className="text-xs font-semibold text-[#0B7E32] dark:text-[#21E45B] flex items-center gap-1.5"
+                >
+                  <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  <span>{successMsg}</span>
                 </p>
               )}
 
@@ -228,9 +316,17 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
               <div className="pt-2 flex flex-wrap items-center gap-4">
                 <button
                   type="submit"
-                  className="px-7 py-2.5 bg-[#0B7E32] hover:bg-[#096A2A] dark:bg-[#21E45B] dark:hover:bg-[#19CC4E] text-white dark:text-[#07182B] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors cursor-pointer"
+                  disabled={isSubmitting}
+                  className="px-7 py-2.5 bg-[#0B7E32] hover:bg-[#096A2A] dark:bg-[#21E45B] dark:hover:bg-[#19CC4E] text-white dark:text-[#07182B] text-[11px] font-bold uppercase tracking-[0.18em] transition-colors inline-flex items-center gap-2 disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  ENVIAR
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      <span>ENVIANDO</span>
+                    </>
+                  ) : (
+                    <span>ENVIAR</span>
+                  )}
                 </button>
 
                 <button
@@ -242,25 +338,9 @@ export const InfoClosingSection: React.FC<InfoClosingSectionProps> = ({
                 </button>
 
                 <span className="text-[11px] text-[#262D38]/60 dark:text-slate-400">
-                  Prepara tu solicitud directa por correo o WhatsApp corporativo.
+                  Registra tu solicitud directa o escríbenos por WhatsApp corporativo.
                 </span>
               </div>
-
-              {preparedBody && (
-                <div className="pt-2 flex flex-wrap items-center gap-4 text-xs text-[#0B7E32] dark:text-[#21E45B]">
-                  <span>
-                    Mensaje preparado para {COMPANY_INFO.email}. También puedes enviarlo por WhatsApp o copiarlo:
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 underline underline-offset-4 font-semibold cursor-pointer"
-                  >
-                    {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-                    {copied ? 'Copiado' : 'Copiar texto'}
-                  </button>
-                </div>
-              )}
             </form>
           </div>
 

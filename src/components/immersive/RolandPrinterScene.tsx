@@ -1,20 +1,19 @@
 import React, { useMemo } from 'react';
-import { Sparkles, ArrowRight, CheckCircle2, ChevronDown } from 'lucide-react';
+import { Sparkles } from 'lucide-react';
+import { HablemosInlineForm } from './HablemosInlineForm';
 
 interface RolandPrinterSceneProps {
   progress: number; // 0.0 to 1.0
   tiltX: number;
   tiltY: number;
-  onExploreProjects: () => void;
-  onRequestQuote: () => void;
+  onExploreProjects?: () => void;
+  onRequestQuote?: () => void;
 }
 
 export const RolandPrinterScene: React.FC<RolandPrinterSceneProps> = ({
   progress,
   tiltX,
   tiltY,
-  onExploreProjects,
-  onRequestQuote,
 }) => {
   // Active from progress 0.68 to 1.0
   const isVisible = progress >= 0.66;
@@ -152,69 +151,54 @@ export const RolandPrinterScene: React.FC<RolandPrinterSceneProps> = ({
       {/* SCENE 09: CINEMATIC FINALE OVERLAY (Progress 0.91 to 1.00) */}
       {finaleProgress > 0.05 && (
         <div
-          className="absolute inset-0 z-30 flex flex-col items-center justify-center p-4 sm:p-6 lg:px-8 bg-white/95 dark:bg-[#07090D]/95 backdrop-blur-md transition-all duration-300"
+          className={`absolute inset-0 z-30 flex flex-col items-center overflow-y-auto overflow-x-hidden px-4 sm:px-6 lg:px-8 pt-20 sm:pt-24 pb-8 bg-white/95 dark:bg-[#07090D]/95 backdrop-blur-md transition-all duration-300 ${
+            finaleProgress > 0.25 ? 'pointer-events-auto' : 'pointer-events-none'
+          }`}
           style={{ opacity: finaleProgress }}
         >
-          {/* Priamito Character Host in Finale — tucked minimally down so cut legs hide cleanly behind Universo Priamo 2026 */}
-          <div
-            className="relative z-10 -mb-[24px] sm:-mb-[26px] will-change-transform flex items-center justify-center"
-            style={{
-              transform: `translateY(${(1 - finaleProgress) * 40}px) scale(${0.85 + finaleProgress * 0.15})`,
-            }}
-          >
-            <div className="relative">
-              {/* Backlight halo around Priamito */}
-              <div className="absolute inset-0 bg-[#21E45B]/25 dark:bg-[#21E45B]/30 blur-2xl rounded-full" />
-              <img
-                src="/assets/aistudio/priamo-publicidad-priamito_b23a6c51.png"
-                alt="Priamito - Tu Guía Creativo"
-                className="h-44 sm:h-56 md:h-64 object-contain relative z-10 drop-shadow-[0_10px_25px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_10px_25px_rgba(0,0,0,0.8)]"
-              />
-            </div>
-          </div>
-
-          {/* Slogan and Call to Action Typography (kept strictly in front of Priamito) */}
-          <div className="relative z-20 text-center w-full max-w-6xl mx-auto flex flex-col items-center">
-            {/* Tagline */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ECFDF3] dark:bg-[#091811] border border-[#0B7E32]/30 dark:border-[#21E45B]/30 text-[#0B7E32] dark:text-[#21E45B] text-xs font-bold tracking-widest uppercase mb-3 shadow-md dark:shadow-[0_4px_16px_rgba(7,9,13,0.9)]">
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Universo Priamo 2026</span>
+          <div className="my-auto w-full flex flex-col items-center">
+            {/* Priamito Character Host in Finale — tucked minimally down so cut legs hide cleanly behind Universo Priamo 2026 */}
+            <div
+              className="relative z-10 -mb-[22px] sm:-mb-[26px] will-change-transform flex items-center justify-center"
+              style={{
+                transform: `translateY(${(1 - finaleProgress) * 40}px) scale(${0.85 + finaleProgress * 0.15})`,
+              }}
+            >
+              <div className="relative">
+                {/* Backlight halo around Priamito */}
+                <div className="absolute inset-0 bg-[#21E45B]/25 dark:bg-[#21E45B]/30 blur-2xl rounded-full" />
+                <img
+                  src="/assets/aistudio/priamo-publicidad-priamito_b23a6c51.png"
+                  alt="Priamito - Tu Guía Creativo"
+                  className="h-40 sm:h-52 md:h-56 object-contain relative z-10 drop-shadow-[0_10px_25px_rgba(15,23,42,0.16)] dark:drop-shadow-[0_10px_25px_rgba(0,0,0,0.8)]"
+                />
+              </div>
             </div>
 
-            {/* Main Headline */}
-            <h2 className="w-full text-[clamp(1.18rem,5.4vw,4.55rem)] font-black tracking-tight text-[#262D38] dark:text-white uppercase leading-[1.06] drop-shadow-sm dark:drop-shadow-lg">
-              <span className="block whitespace-nowrap">IMPRESIONES DIGITALES</span>
-              <span className="block whitespace-nowrap text-[#0B7E32] dark:text-[#21E45B] neon-text-glow">DE GRAN FORMATO</span>
-            </h2>
+            {/* Slogan and Form Section (kept strictly in front of Priamito) */}
+            <div className="relative z-20 text-center w-full max-w-6xl mx-auto flex flex-col items-center">
+              {/* Tagline */}
+              <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-[#ECFDF3] dark:bg-[#091811] border border-[#0B7E32]/30 dark:border-[#21E45B]/30 text-[#0B7E32] dark:text-[#21E45B] text-xs font-bold tracking-widest uppercase mb-3 shadow-md dark:shadow-[0_4px_16px_rgba(7,9,13,0.9)]">
+                <Sparkles className="w-3.5 h-3.5" />
+                <span>Universo Priamo 2026</span>
+              </div>
 
-            {/* Subtitle */}
-            <p className="mt-3 sm:mt-4 text-base sm:text-xl text-neutral-700 dark:text-neutral-300 font-medium max-w-2xl">
-              ¿Qué proyecto tienes en mente?
-            </p>
+              {/* Main Headline */}
+              <h2 className="w-full text-[clamp(1.18rem,5.4vw,4.55rem)] font-black tracking-tight text-[#262D38] dark:text-white uppercase leading-[1.06] drop-shadow-sm dark:drop-shadow-lg">
+                <span className="block whitespace-nowrap">IMPRESIONES DIGITALES</span>
+                <span className="block whitespace-nowrap text-[#0B7E32] dark:text-[#21E45B] neon-text-glow">DE GRAN FORMATO</span>
+              </h2>
 
-            <p className="mt-1 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-lg">
-              De la idea al gran formato. Diseñamos, producimos e instalamos piezas publicitarias de alto impacto para las marcas más exigentes.
-            </p>
+              {/* Subtitle */}
+              <p className="mt-3.5 sm:mt-4 text-base sm:text-xl text-neutral-700 dark:text-neutral-300 font-medium max-w-2xl">
+                ¿Qué proyecto tienes en mente?
+              </p>
 
-            {/* Action Buttons (Strictly functional, zero blue outline/rectangle) */}
-            <div className="mt-8 flex flex-col sm:flex-row items-center gap-4 w-full sm:w-auto">
-              <button
-                type="button"
-                onClick={onExploreProjects}
-                className="w-full sm:w-auto px-7 py-3.5 rounded-lg font-bold text-sm uppercase tracking-wider bg-neutral-100 hover:bg-neutral-200 dark:bg-white/10 dark:hover:bg-white/20 text-[#262D38] dark:text-white border border-neutral-300 dark:border-white/20 dark:hover:border-white/40 transition-all flex items-center justify-center gap-2 shadow-sm dark:shadow-lg hover:shadow-md dark:hover:shadow-xl outline-none focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none select-none [-webkit-tap-highlight-color:transparent] cursor-pointer"
-              >
-                <span>Explorar Proyectos</span>
-                <ChevronDown className="w-4 h-4 text-[#0B7E32] dark:text-[#21E45B]" />
-              </button>
+              <p className="mt-1.5 text-xs sm:text-sm text-neutral-600 dark:text-neutral-400 max-w-lg">
+                De la idea al gran formato. Diseñamos, producimos e instalamos piezas publicitarias de alto impacto para las marcas más exigentes.
+              </p>
 
-              <button
-                type="button"
-                onClick={onRequestQuote}
-                className="w-full sm:w-auto px-8 py-3.5 rounded-lg font-black text-sm uppercase tracking-wider bg-[#21E45B] text-[#262D38] hover:bg-[#1ED153] dark:hover:bg-[#2bf56b] shadow-[0_6px_20px_rgba(33,228,91,0.3)] dark:shadow-[0_0_25px_rgba(33,228,91,0.4)] hover:shadow-[0_0_35px_rgba(33,228,91,0.6)] transition-all flex items-center justify-center gap-2 outline-none focus:outline-none focus:ring-0 focus-visible:outline-none active:outline-none select-none [-webkit-tap-highlight-color:transparent] cursor-pointer"
-              >
-                <span>Solicitar Cotización</span>
-                <ArrowRight className="w-4 h-4" />
-              </button>
+              <HablemosInlineForm />
             </div>
           </div>
         </div>

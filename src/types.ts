@@ -45,14 +45,14 @@ export const SCENES: SceneDef[] = [
     title: 'Giro e Inmersión al Túnel',
     subtitle: 'Completa el giro totalmente de espaldas alejándose hacia la profundidad',
     startProgress: 0.17,
-    endProgress: 0.36,
+    endProgress: 0.35,
     concept: 'ADENTRAR'
   },
   {
     id: 6,
     title: 'Vuelo de Espalda & Materiales POP',
     subtitle: 'Flotación por el túnel azul y verde con exhibición de productos publicitarios',
-    startProgress: 0.36,
+    startProgress: 0.35,
     endProgress: 0.68,
     concept: 'EXPLORAR'
   },

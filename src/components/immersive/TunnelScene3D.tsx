@@ -280,11 +280,11 @@ export const TunnelScene3D: React.FC<TunnelScene3DProps> = ({
       light: barrierLight,
     };
 
-    // 3. 3D Pure-White Light Tunnel Portals (replaces colored squares barrier cleanly across 61.5%..65.8%)
+    // 3. 3D Pure-White Light Tunnel Portals centered across 32.5%..37.2%
     const whiteGateDefs = [
-      { z: -72.0, centerProgress: 0.625 },
-      { z: -75.0, centerProgress: 0.638 },
-      { z: -78.2, centerProgress: 0.648 },
+      { z: -31.0, centerProgress: 0.335 },
+      { z: -33.8, centerProgress: 0.350 },
+      { z: -36.8, centerProgress: 0.362 },
     ];
     const whiteGates: LightGate[] = whiteGateDefs.map((def) => {
       const g = new THREE.Group();
@@ -401,10 +401,10 @@ export const TunnelScene3D: React.FC<TunnelScene3DProps> = ({
           ? Math.exp(-Math.pow((prog - 0.20) / 0.010, 2))
           : 0;
 
-      // Pure-white light tunnel transition depth warp centered ~0.638 (0.615..0.658)
+      // Pure-white light tunnel transition depth warp centered ~0.350 (0.325..0.372)
       const whiteTunnelWarp =
-        prog >= 0.615 && prog <= 0.658
-          ? Math.exp(-Math.pow((prog - 0.639) / 0.011, 2))
+        prog >= 0.325 && prog <= 0.372
+          ? Math.exp(-Math.pow((prog - 0.350) / 0.011, 2))
           : 0;
 
       cameraRef.current.position.z = targetZ;
@@ -418,25 +418,25 @@ export const TunnelScene3D: React.FC<TunnelScene3DProps> = ({
         cameraRef.current.updateProjectionMatrix();
       }
 
-      // 1. Update 3D Bridge Roadway Perspective Flow & Priamito Contact Shadow (0.03 -> 0.642)
+      // 1. Update 3D Bridge Roadway Perspective Flow & Priamito Contact Shadow (0.03 -> 0.353)
       if (roadMeshRef.current && roadUniformsRef.current) {
         const roadFadeIn = Math.min(1, Math.max(0, (prog - 0.03) / 0.09));
-        const roadFadeOut = prog <= 0.632 ? 1 : Math.max(0, 1 - (prog - 0.632) / (0.642 - 0.632));
+        const roadFadeOut = prog <= 0.336 ? 1 : Math.max(0, 1 - (prog - 0.336) / (0.353 - 0.336));
         const shadowFadeIn = Math.min(1, Math.max(0, (prog - 0.11) / 0.04));
-        const shadowFadeOut = prog <= 0.61 ? 1 : Math.max(0, 1 - (prog - 0.61) / (0.642 - 0.61));
+        const shadowFadeOut = prog <= 0.325 ? 1 : Math.max(0, 1 - (prog - 0.325) / (0.353 - 0.325));
 
         roadMeshRef.current.position.z = targetZ - 36;
-        roadMeshRef.current.visible = prog >= 0.03 && prog < 0.644;
+        roadMeshRef.current.visible = prog >= 0.03 && prog < 0.355;
         roadUniformsRef.current.uTravel.value = Math.max(0, prog - 0.03) * 34.0;
         roadUniformsRef.current.uOpacity.value = roadFadeIn * roadFadeOut;
         roadUniformsRef.current.uShadowOpacity.value = shadowFadeIn * shadowFadeOut;
         roadUniformsRef.current.uShadowOffsetX.value = tilt.x * 0.02;
       }
 
-      // 2. Update 3D Coastal Depth Particles (fade in after opening cover -> fade down during white tunnel)
+      // 2. Update 3D Coastal Depth Particles (active across Bridge and softly framed over El Ávila up to 69%)
       if (particleMatRef.current) {
         const pIn = Math.min(1, Math.max(0, (prog - 0.04) / 0.10));
-        const pOut = prog <= 0.625 ? 1 : Math.max(0, 1 - (prog - 0.625) / 0.035);
+        const pOut = prog <= 0.65 ? 1 : Math.max(0, 1 - (prog - 0.65) / 0.045);
         particleMatRef.current.opacity = 0.58 * pIn * pOut;
       }
 
@@ -450,11 +450,11 @@ export const TunnelScene3D: React.FC<TunnelScene3DProps> = ({
         lb.light.intensity = barrierBurst * 14;
       }
 
-      // 4. Update Pure-White 3D Light Tunnel Portals (61.5% -> 65.8%)
+      // 4. Update Pure-White 3D Light Tunnel Portals (32.5% -> 37.2%)
       whiteTunnelGatesRef.current.forEach((gate) => {
         const dist = (prog - gate.centerProgress) / 0.011;
         const gateIntensity =
-          prog >= 0.614 && prog <= 0.660 ? Math.exp(-dist * dist) : 0;
+          prog >= 0.324 && prog <= 0.374 ? Math.exp(-dist * dist) : 0;
         gate.group.visible = gateIntensity > 0.005;
         if (gate.group.visible) {
           gate.veilMat.opacity = gateIntensity * 0.92;

@@ -1,18 +1,17 @@
 import React from 'react';
-import { ChevronDown, Compass, Layers } from 'lucide-react';
-import { SCENES, SceneDef } from '../../types';
+import { ChevronDown, Compass } from 'lucide-react';
+import { SceneDef } from '../../types';
 
 interface SceneHUDProps {
   progress: number;
   currentScene: SceneDef;
-  onJumpToProgress: (target: number) => void;
+  onJumpToProgress?: (target: number) => void;
   onStartAutoScroll?: () => void;
 }
 
 export const SceneHUD: React.FC<SceneHUDProps> = ({
   progress,
   currentScene,
-  onJumpToProgress,
   onStartAutoScroll,
 }) => {
   // Show the prominent "DESLIZA PARA ENTRAR" at 0%, and fade it out smoothly starting at 3% (0.03 to 0.05)
@@ -70,43 +69,8 @@ export const SceneHUD: React.FC<SceneHUDProps> = ({
         </div>
       )}
 
-      {/* Bottom Scene Scrubber / Quick Director Timeline (Clickable & Interactive) */}
-      <div className="self-center w-full max-w-2xl bg-white/90 dark:bg-[#07090D]/85 backdrop-blur-lg px-2 sm:px-4 py-1.5 sm:py-2.5 rounded-xl border border-neutral-200 dark:border-white/10 shadow-xl dark:shadow-2xl pointer-events-auto flex items-center justify-between gap-1 sm:gap-2 transition-colors">
-        <div className="flex items-center gap-1.5 sm:gap-2 text-[10px] text-neutral-500 dark:text-neutral-400 shrink-0">
-          <Layers className="w-3.5 h-3.5 text-[#0B7E32] dark:text-[#21E45B]" />
-          <span className="hidden sm:inline">ESCENAS:</span>
-        </div>
-
-        {/* 9 Scene Selector Buttons */}
-        <div className="flex items-center gap-0.5 sm:gap-1.5 flex-1 justify-center overflow-x-auto no-scrollbar">
-          {SCENES.map((scene) => {
-            const isActive = currentScene.id === scene.id;
-            return (
-              <button
-                key={scene.id}
-                onClick={() => onJumpToProgress(scene.startProgress + 0.01)}
-                title={`Escena ${scene.id}: ${scene.title}`}
-                className={`group relative py-1 px-1 sm:px-2 rounded text-[9px] sm:text-[10px] tabular-nums transition-all focus:outline-none cursor-pointer ${
-                  isActive
-                    ? 'bg-[#21E45B] text-[#262D38] font-black shadow-[0_0_10px_rgba(33,228,91,0.5)]'
-                    : 'text-neutral-600 dark:text-neutral-400 hover:text-[#262D38] dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-white/10'
-                }`}
-              >
-                <span>0{scene.id}</span>
-                {/* Micro tooltip on hover */}
-                <span className="absolute -top-7 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded bg-neutral-900 text-white text-[9px] font-medium whitespace-nowrap opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity border border-white/10">
-                  {scene.title}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Progress Percentage Display */}
-        <div className="text-[11px] tabular-nums text-[#0B7E32] dark:text-[#21E45B] font-bold shrink-0">
-          {(progress * 100).toFixed(0)}%
-        </div>
-      </div>
+      {/* Empty bottom spacer to preserve vertical centering of the 0% prompt */}
+      <div aria-hidden="true" />
     </div>
   );
 };

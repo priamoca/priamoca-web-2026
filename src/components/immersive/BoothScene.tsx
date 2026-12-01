@@ -49,37 +49,37 @@ export const BoothScene: React.FC<BoothSceneProps> = ({
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Bridge backdrop active from 0.00 through peak white-light transition (~0.642)
+  // Bridge backdrop active from 0.00 through peak white-light transition (~0.350)
   const bridgeOpacity = useMemo(() => {
-    if (progress <= 0.635) return 1;
-    if (progress >= 0.643) return 0;
-    return 1 - (progress - 0.635) / (0.643 - 0.635);
+    if (progress <= 0.344) return 1;
+    if (progress >= 0.353) return 0;
+    return 1 - (progress - 0.344) / (0.353 - 0.344);
   }, [progress]);
 
-  // El Ávila backdrop swaps cleanly underneath the peak white-light veil (~0.637 -> 0.644)
+  // El Ávila backdrop swaps cleanly underneath the peak white-light veil (~0.346 -> 0.354)
   // and stays fully opaque behind front-facing Priamito until RolandPrinterScene covers at 0.74
   const avilaOpacity = useMemo(() => {
-    if (progress < 0.637) return 0;
-    if (progress < 0.644) return (progress - 0.637) / (0.644 - 0.637);
+    if (progress < 0.346) return 0;
+    if (progress < 0.354) return (progress - 0.346) / (0.354 - 0.346);
     if (progress <= 0.745) return 1;
     if (progress < 0.76) return 1 - (progress - 0.745) / (0.76 - 0.745);
     return 0;
   }, [progress]);
 
-  // Fullscreen pure-white luminous beam transition (61.5% -> 65.8%), peaking solidly at 63.7%..64.4%
+  // Fullscreen pure-white luminous beam transition (32.5% -> 37.2%), peaking solidly at 34.6%..35.4%
   const whiteVeilOpacity = useMemo(() => {
-    if (progress <= 0.615 || progress >= 0.658) return 0;
-    if (progress < 0.637) {
-      const t = (progress - 0.615) / (0.637 - 0.615);
+    if (progress <= 0.325 || progress >= 0.372) return 0;
+    if (progress < 0.346) {
+      const t = (progress - 0.325) / (0.346 - 0.325);
       return t * t * (3 - 2 * t);
     }
-    if (progress <= 0.644) return 1;
-    const tOut = (progress - 0.644) / (0.658 - 0.644);
+    if (progress <= 0.354) return 1;
+    const tOut = (progress - 0.354) / (0.372 - 0.354);
     return 1 - tOut * tOut * (3 - 2 * tOut);
   }, [progress]);
 
   // Bridge progressive camera advance toward the central tower arch vanishing point (50%, 55.2%)
-  const advanceT = Math.min(1, Math.max(0, (progress - 0.03) / (0.64 - 0.03)));
+  const advanceT = Math.min(1, Math.max(0, (progress - 0.03) / (0.35 - 0.03)));
   const easedAdvance = advanceT * advanceT * (3 - 2 * advanceT);
   const bridgeBaseScale = 1.05;
   const bridgeScale = bridgeBaseScale + (advanceT * 0.25 + easedAdvance * 0.20); // 1.05 -> 1.50 without pixelation
@@ -88,12 +88,12 @@ export const BoothScene: React.FC<BoothSceneProps> = ({
   const bridgePx = tiltX * (isMobile ? 6 : 14);
   const bridgePy = tiltY * (isMobile ? 5 : 10);
 
-  // Subtle sunlit white horizon beam warming up at the bridge arch before full white transition (56% -> 64%)
-  const horizonGlowOpacity = Math.min(1, Math.max(0, (progress - 0.56) / (0.637 - 0.56))) * bridgeOpacity;
+  // Subtle sunlit white horizon beam warming up at the bridge arch before full white transition (29% -> 34.6%)
+  const horizonGlowOpacity = Math.min(1, Math.max(0, (progress - 0.29) / (0.346 - 0.29))) * bridgeOpacity;
 
-  // El Ávila gentle spatial reveal motion (settles back smoothly to frame both mountain peak and Caracas skyline)
-  const avilaT = Math.min(1, Math.max(0, (progress - 0.637) / (0.74 - 0.637)));
-  const avilaScale = 1.11 - avilaT * 0.06; // 1.11 -> 1.05 (always >= 1.05 for safe parallax bleed)
+  // El Ávila gentle spatial reveal motion across the expanded 35%..74% segment
+  const avilaT = Math.min(1, Math.max(0, (progress - 0.346) / (0.74 - 0.346)));
+  const avilaScale = 1.12 - avilaT * 0.07; // 1.12 -> 1.05 (always >= 1.05 for safe parallax bleed)
   const avilaPx = tiltX * (isMobile ? 6 : 14);
   const avilaPy = tiltY * (isMobile ? 5 : 10);
 

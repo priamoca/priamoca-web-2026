@@ -1,12 +1,16 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { COMPANY_INFO, SERVICES } from '../../data/companyData';
-import { Mail, Instagram, Globe, Phone, Send, CheckCircle2, Copy, MessageSquare, AlertCircle, Sparkles } from 'lucide-react';
+import { Send, CheckCircle2, Copy, MessageSquare, AlertCircle, Loader2 } from 'lucide-react';
 import { ScrollReveal } from './ScrollReveal';
+import { submitSolicitudToSheet } from '../../utils/solicitudesClient';
 
 interface QuoteContactFormProps {
   initialService?: string;
   initialProject?: string;
 }
+
+const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+const PHONE_CHARS_REGEX = /^\+?[\d\s().-]{7,24}$/;
 
 export const QuoteContactForm: React.FC<QuoteContactFormProps> = ({
   initialService,
@@ -23,11 +27,20 @@ export const QuoteContactForm: React.FC<QuoteContactFormProps> = ({
     location: '',
     deadline: '',
     hasFiles: false,
+    websiteTrap: '',
   });
 
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [submittedBrief, setSubmittedBrief] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitFeedback, setSubmitFeedback] = useState<{
+    type: 'success' | 'error';
+    message: string;
+  } | null>(null);
+
+  const mountTimestampRef = useRef<number>(Date.now());
+  const lastSubmissionRef = useRef<{ signature: string; at: number } | null>(null);
 
   useEffect(() => {
     if (initialService) {
@@ -46,11 +59,22 @@ export const QuoteContactForm: React.FC<QuoteContactFormProps> = ({
 
   const validate = () => {
     const newErrors: Record<string, string> = {};
-    if (!formData.fullName.trim()) newErrors.fullName = 'Por favor ingresa tu nombre y apellido.';
-    if (!formData.email.trim() || !formData.email.includes('@')) {
+    const phoneDigits = formData.phone.replace(/\D/g, '');
+
+    if (!formData.fullName.trim() || formData.fullName.trim().length < 2) {
+      newErrors.fullName = 'Por favor ingresa tu nombre y apellido.';
+    }
+    if (!formData.email.trim() || !EMAIL_REGEX.test(formData.email.trim())) {
       newErrors.email = 'Por favor ingresa un correo electrónico válido.';
     }
-    if (!formData.phone.trim()) newErrors.phone = 'Por favor ingresa un número de teléfono de contacto.';
+    if (
+      !formData.phone.trim() ||
+      !PHONE_CHARS_REGEX.test(formData.phone.trim()) ||
+      phoneDigits.length < 7 ||
+      phoneDigits.length > 15
+    ) {
+      newErrors.phone = 'Por favor ingresa un número de teléfono válido.';
+    }
     if (!formData.description.trim()) {
       newErrors.description = 'Por favor describe brevemente tu requerimiento publicitario.';
     }
@@ -75,18 +99,91 @@ ${formData.description}
 * Los archivos adjuntos o artes finales se enviarán en seguimiento.`;
   };
 
-  const handleSendEmail = (e: React.FormEvent) => {
+  const handleSubmitRequest = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (isSubmitting) return;
+    setSubmitFeedback(null);
+
+    if (formData.websiteTrap.trim() !== '') {
+      setSubmitFeedback({
+        type: 'error',
+        message: 'No pudimos procesar la solicitud. Por favor intenta nuevamente.',
+      });
+      return;
+    }
+
+    if (Date.now() - mountTimestampRef.current < 1200) {
+      setSubmitFeedback({
+        type: 'error',
+        message: 'Por favor verifica tus datos e intenta enviar nuevamente.',
+      });
+      return;
+    }
+
     if (!validate()) return;
+
+    const signature = `${formData.fullName.trim().toLowerCase()}|${formData.email.trim().toLowerCase()}|${formData.phone.replace(/\D/g, '')}|${formData.description.trim().slice(0, 80)}`;
+    if (
+      lastSubmissionRef.current &&
+      lastSubmissionRef.current.signature === signature &&
+      Date.now() - lastSubmissionRef.current.at < 30000
+    ) {
+      setSubmitFeedback({
+        type: 'error',
+        message: 'Ya registramos esta solicitud hace unos segundos. Espera un momento antes de reenviarla.',
+      });
+      return;
+    }
 
     const brief = generateBriefText();
     setSubmittedBrief(brief);
+    setIsSubmitting(true);
 
-    const subject = encodeURIComponent(`Cotización: ${formData.service} - ${formData.company || formData.fullName}`);
-    const body = encodeURIComponent(brief);
-    
-    // Open mail client with prefilled formal data
-    window.location.href = `mailto:${COMPANY_INFO.email}?subject=${subject}&body=${body}`;
+    const result = await submitSolicitudToSheet({
+      origen: 'CONTACTO',
+      nombre: formData.fullName.trim(),
+      empresa: formData.company.trim(),
+      email: formData.email.trim(),
+      telefono: formData.phone.trim(),
+      servicio: formData.service,
+      medidas: formData.dimensions.trim(),
+      ubicacion: formData.location.trim(),
+      fechaRequerida: formData.deadline.trim(),
+      descripcion: formData.description.trim(),
+      websiteTrap: formData.websiteTrap,
+      formStartedAt: mountTimestampRef.current,
+    });
+
+    setIsSubmitting(false);
+
+    if (!result.ok) {
+      setSubmitFeedback({
+        type: 'error',
+        message:
+          result.error ||
+          'No pudimos registrar la solicitud en este momento. Intenta nuevamente o contáctanos por WhatsApp.',
+      });
+      return;
+    }
+
+    lastSubmissionRef.current = { signature, at: Date.now() };
+    setFormData((prev) => ({
+      ...prev,
+      fullName: '',
+      company: '',
+      email: '',
+      phone: '',
+      dimensions: '',
+      location: '',
+      deadline: '',
+      description: '',
+      websiteTrap: '',
+    }));
+    setErrors({});
+    setSubmitFeedback({
+      type: 'success',
+      message: `¡Solicitud registrada con éxito! Código: ${result.id || 'NUEVO'}. Nuestro equipo te contactará pronto.`,
+    });
   };
 
   const handleSendWhatsApp = () => {
@@ -134,7 +231,19 @@ ${formData.description}
           {/* Left Column: Form */}
           <ScrollReveal variant="scale" delay={80} className="lg:col-span-7 lg:pb-32">
             <div className="bg-[#F8FAFC] dark:bg-[#0D1522] border border-neutral-200 dark:border-white/10 rounded-2xl p-6 sm:p-10 shadow-lg dark:shadow-2xl">
-            <form onSubmit={handleSendEmail} className="flex flex-col gap-5">
+            <form onSubmit={handleSubmitRequest} noValidate className="flex flex-col gap-5 relative">
+              <div aria-hidden="true" className="absolute left-[-9999px] top-auto w-px h-px overflow-hidden">
+                <label htmlFor="quote-website-trap">Sitio web</label>
+                <input
+                  id="quote-website-trap"
+                  type="text"
+                  name="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formData.websiteTrap}
+                  onChange={(e) => setFormData({ ...formData, websiteTrap: e.target.value })}
+                />
+              </div>
               {/* Row 1: Name and Company */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
@@ -293,10 +402,20 @@ ${formData.description}
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-3">
                 <button
                   type="submit"
-                  className="w-full sm:flex-1 py-3.5 px-6 rounded-lg bg-[#21E45B] text-[#262D38] font-black uppercase tracking-wider text-sm hover:bg-[#1ED153] dark:hover:bg-[#2bf56b] shadow-[0_4px_16px_rgba(33,228,91,0.3)] dark:shadow-[0_0_20px_rgba(33,228,91,0.35)] transition-all flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={isSubmitting}
+                  className="w-full sm:flex-1 py-3.5 px-6 rounded-lg bg-[#21E45B] text-[#262D38] font-black uppercase tracking-wider text-sm hover:bg-[#1ED153] dark:hover:bg-[#2bf56b] shadow-[0_4px_16px_rgba(33,228,91,0.3)] dark:shadow-[0_0_20px_rgba(33,228,91,0.35)] transition-all flex items-center justify-center gap-2 disabled:opacity-65 disabled:cursor-not-allowed cursor-pointer"
                 >
-                  <Send className="w-4 h-4" />
-                  <span>Enviar por Correo Formal</span>
+                  {isSubmitting ? (
+                    <>
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                      <span>Registrando Solicitud...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4" />
+                      <span>Enviar Solicitud</span>
+                    </>
+                  )}
                 </button>
 
                 <button
@@ -317,6 +436,24 @@ ${formData.description}
                   {copied ? <CheckCircle2 className="w-4 h-4 text-[#0B7E32] dark:text-[#21E45B]" /> : <Copy className="w-4 h-4" />}
                 </button>
               </div>
+
+              {submitFeedback && (
+                <div
+                  role={submitFeedback.type === 'error' ? 'alert' : 'status'}
+                  className={`p-3.5 rounded-lg border text-xs flex items-center gap-2 ${
+                    submitFeedback.type === 'success'
+                      ? 'bg-[#ECFDF3] dark:bg-[#21E45B]/10 border-[#0B7E32]/30 dark:border-[#21E45B]/30 text-[#0B7E32] dark:text-[#21E45B] font-semibold'
+                      : 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-500/30 text-red-600 dark:text-red-400 font-medium'
+                  }`}
+                >
+                  {submitFeedback.type === 'success' ? (
+                    <CheckCircle2 className="w-4 h-4 shrink-0" />
+                  ) : (
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                  )}
+                  <span>{submitFeedback.message}</span>
+                </div>
+              )}
 
               {copied && (
                 <p className="text-xs text-[#0B7E32] dark:text-[#21E45B] text-center">

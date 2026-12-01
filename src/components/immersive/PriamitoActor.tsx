@@ -74,15 +74,15 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
     // 17% to 20%: Completes turn and faces away
     customTransform = `scale(${actorScale}) translate3d(${pX + state.posX * (isMobile ? 2.5 : 4)}px, ${pY + state.posY * (isMobile ? 2.5 : 4)}px, 0)`;
   } else if (state.segmentId === '05_flotacion_espalda') {
-    // 20% to 64%: Continuous horizontal flight along the bridge toward the central tower
+    // 20% to 35%: Continuous horizontal flight along the bridge toward the central tower
     customTransform = `scale(${actorScale}) translate3d(${pX + floatDriftX}px, ${pY + floatBobY}px, 0) rotate(${floatTilt}deg)`;
     imgClasses = 'h-auto max-h-[46dvh] max-w-[76vw] sm:max-h-[62vh] sm:max-w-[62vh] aspect-square object-contain drop-shadow-[0_16px_28px_rgba(7,12,22,0.45)] select-none pointer-events-none will-change-transform';
   } else if (state.segmentId === '06_ruptura') {
-    // 64% to 70%: Reuses existing front-facing flight smoothly coupled to continuous float motion over El Ávila
+    // 35% to 70%: Reuses front-facing flight smoothly coupled to continuous float motion over El Ávila
     const settleFactor = 1 - state.localT * 0.35;
     customTransform = `scale(${actorScale}) translate3d(${pX + floatDriftX * settleFactor}px, ${pY + floatBobY * settleFactor}px, 0) rotate(${floatTilt * settleFactor}deg)`;
     // Explicit viewport-matched height keeps character height identical between IMG_2615 and 06_ruptura on both mobile & desktop
-    imgClasses = 'h-[min(46dvh,76vw)] sm:h-[62vh] w-auto max-w-none object-contain drop-shadow-[0_16px_30px_rgba(7,12,22,0.48)] select-none pointer-events-none will-change-transform';
+    imgClasses = 'h-[min(46dvh,76vw)] sm:h-[62vh] w-auto max-w-none object-contain select-none pointer-events-none will-change-transform';
   }
 
   // Deterministic luminous light-barrier transition centered at 20% (0.184 to 0.218) — untouched
@@ -92,14 +92,14 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
       : 0;
   const barrierExpandT = Math.min(1, Math.max(0, (progress - 0.184) / (0.218 - 0.184)));
 
-  // Pure-white radiant beam transition envelope (61.8% to 65.8%, peak at ~64.0%)
+  // Pure-white radiant beam transition envelope (32.5% to 37.2%, peak at ~35.0%)
   const whiteBeamBurst =
-    progress >= 0.618 && progress <= 0.658
-      ? Math.exp(-Math.pow((progress - 0.640) / 0.0095, 2))
+    progress >= 0.325 && progress <= 0.372
+      ? Math.exp(-Math.pow((progress - 0.350) / 0.010, 2))
       : 0;
-  const whiteBeamExpandT = Math.min(1, Math.max(0, (progress - 0.618) / (0.658 - 0.618)));
+  const whiteBeamExpandT = Math.min(1, Math.max(0, (progress - 0.325) / (0.372 - 0.325)));
 
-  // Back-flight layer transform used only during 64%-65% cross-blend
+  // Back-flight layer transform used only during 35%-36.2% cross-blend
   const backBlendTransform = state.crossfadeBack
     ? `scale(${state.crossfadeBack.scale * (isMobile ? 0.88 : 1.0)}) translate3d(${pX + floatDriftX}px, ${pY + floatBobY}px, 0) rotate(${floatTilt}deg)`
     : '';
@@ -138,7 +138,7 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
         </div>
       )}
 
-      {/* Concentric Pure-White Light Tunnel Rings behind Priamito across 61.8%-65.8% */}
+      {/* Concentric Pure-White Light Tunnel Rings behind Priamito across 32.5%-37.2% */}
       {whiteBeamBurst > 0.01 && (
         <div
           className="absolute inset-0 flex items-center justify-center pointer-events-none"
@@ -165,7 +165,7 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
         </div>
       )}
 
-      {/* Outgoing 05_flotacion_espalda cross-blend layer across 64%-65% */}
+      {/* Outgoing 05_flotacion_espalda cross-blend layer across 35%-36.2% */}
       {state.crossfadeBack && state.crossfadeBack.opacity > 0.01 && (
         <div
           className="absolute"
@@ -184,6 +184,7 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
               src={state.crossfadeBack.frameSrc}
               alt="Priamito - vuelo de espaldas"
               className="h-auto max-h-[46dvh] max-w-[76vw] sm:max-h-[62vh] sm:max-w-[62vh] aspect-square object-contain drop-shadow-[0_0_35px_rgba(0,210,255,0.4)] select-none pointer-events-none will-change-transform"
+              decoding="sync"
               draggable={false}
             />
           </div>
@@ -201,15 +202,36 @@ export const PriamitoActor: React.FC<PriamitoActorProps> = ({
         }}
       >
         <div
-          className="flex items-center justify-center"
+          className={`relative flex items-center justify-center ${
+            state.segmentId === '06_ruptura'
+              ? 'drop-shadow-[0_16px_30px_rgba(7,12,22,0.48)]'
+              : ''
+          }`}
           style={{ transform: customTransform }}
         >
           <img
             src={state.frameSrc}
             alt={`Priamito - ${state.segmentId} frame ${state.frameNumber}`}
             className={imgClasses}
+            style={
+              state.blendFrame
+                ? { opacity: state.blendFrame.primaryOpacity }
+                : undefined
+            }
+            decoding="sync"
             draggable={false}
           />
+          {state.blendFrame && (
+            <img
+              src={state.blendFrame.nextFrameSrc}
+              alt=""
+              aria-hidden="true"
+              className={`${imgClasses} absolute inset-0 w-full h-full`}
+              style={{ opacity: state.blendFrame.nextOpacity }}
+              decoding="sync"
+              draggable={false}
+            />
+          )}
         </div>
       </div>
 

@@ -45,45 +45,46 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
   // Speed: fluid, cinematic traversal (~324px per second)
   const AUTO_SCROLL_SPEED = 324;
 
-  // C1-smooth scroll-time bijection:
-  // 1) Back-floating bridge travel tramo (20%..64%) keeps +12.9% duration slowdown
-  // 2) El Ávila + front-facing Priamito tramo (64.2%..68.0%) slows smoothly so user can appreciate both before returning to exact original speed at 68% for the Roland plotter
-  const TRAMO_SLOWDOWN = 0.135;
-  const AVILA_SLOWDOWN = 1.5;
-  const TRAMO_W_TOTAL = 1 + 0.42 * TRAMO_SLOWDOWN + 0.031 * AVILA_SLOWDOWN; // 1.1032
+  // C1-smooth scroll-time bijection balancing Bridge (0%..35%) and El Ávila (35%..70%) at 50% / 50% physical scroll duration
+  // while preserving total track duration (TRAMO_W_TOTAL = 1.1032) and returning to exact 1.0x original speed at 68% for the Roland plotter:
+  // 1) Bridge flight tramo (20%..34%) adds 0.0516 extra scroll span -> rawRatio(0.35) = 0.3640 (50.0% of 0..70%)
+  // 2) El Ávila flight tramo (36%..68%) adds 0.0516 extra scroll span -> rawRatio(0.70) = 0.7281 (50.0% Bridge / 50.0% El Ávila)
+  const BRIDGE_SLOWDOWN = 0.0516 / 0.13; // ~0.3969
+  const AVILA_SLOWDOWN = 0.0516 / 0.30;  // 0.172
+  const TRAMO_W_TOTAL = 1 + 0.13 * BRIDGE_SLOWDOWN + 0.30 * AVILA_SLOWDOWN; // 1.1032
 
   const canonicalToRawRatio = useCallback((p: number): number => {
     const clampedP = Math.min(1, Math.max(0, p));
     let extra = 0;
 
-    // 1) Bridge travel tramo slowdown (0.20..0.64)
-    if (clampedP > 0.2 && clampedP <= 0.22) {
-      const t = (clampedP - 0.2) / 0.02;
-      extra += 0.02 * TRAMO_SLOWDOWN * (t * t * t - 0.5 * t * t * t * t);
-    } else if (clampedP > 0.22 && clampedP <= 0.62) {
-      extra += 0.01 * TRAMO_SLOWDOWN + TRAMO_SLOWDOWN * (clampedP - 0.22);
-    } else if (clampedP > 0.62 && clampedP < 0.64) {
-      const t = (clampedP - 0.62) / 0.02;
+    // 1) Bridge travel tramo dilation (0.20..0.34)
+    if (clampedP > 0.2 && clampedP <= 0.21) {
+      const t = (clampedP - 0.2) / 0.01;
+      extra += 0.01 * BRIDGE_SLOWDOWN * (t * t * t - 0.5 * t * t * t * t);
+    } else if (clampedP > 0.21 && clampedP <= 0.33) {
+      extra += 0.005 * BRIDGE_SLOWDOWN + BRIDGE_SLOWDOWN * (clampedP - 0.21);
+    } else if (clampedP > 0.33 && clampedP < 0.34) {
+      const t = (clampedP - 0.33) / 0.01;
       extra +=
-        0.41 * TRAMO_SLOWDOWN +
-        0.02 * TRAMO_SLOWDOWN * (t - (t * t * t - 0.5 * t * t * t * t));
-    } else if (clampedP >= 0.64) {
-      extra += 0.42 * TRAMO_SLOWDOWN;
+        0.125 * BRIDGE_SLOWDOWN +
+        0.01 * BRIDGE_SLOWDOWN * (t - (t * t * t - 0.5 * t * t * t * t));
+    } else if (clampedP >= 0.34) {
+      extra += 0.13 * BRIDGE_SLOWDOWN;
     }
 
-    // 2) El Ávila + front-facing Priamito slowdown (0.642..0.680) -> returns to exact 1.0x original speed at 0.680 (start of Roland plotter transition)
-    if (clampedP > 0.642 && clampedP <= 0.649) {
-      const t = (clampedP - 0.642) / 0.007;
-      extra += 0.007 * AVILA_SLOWDOWN * (t * t * t - 0.5 * t * t * t * t);
-    } else if (clampedP > 0.649 && clampedP <= 0.673) {
-      extra += 0.0035 * AVILA_SLOWDOWN + AVILA_SLOWDOWN * (clampedP - 0.649);
-    } else if (clampedP > 0.673 && clampedP < 0.68) {
-      const t = (clampedP - 0.673) / 0.007;
+    // 2) El Ávila + front-facing Priamito tramo dilation (0.36..0.68) -> returns to exact 1.0x original speed at 0.680 (Roland plotter)
+    if (clampedP > 0.36 && clampedP <= 0.38) {
+      const t = (clampedP - 0.36) / 0.02;
+      extra += 0.02 * AVILA_SLOWDOWN * (t * t * t - 0.5 * t * t * t * t);
+    } else if (clampedP > 0.38 && clampedP <= 0.66) {
+      extra += 0.01 * AVILA_SLOWDOWN + AVILA_SLOWDOWN * (clampedP - 0.38);
+    } else if (clampedP > 0.66 && clampedP < 0.68) {
+      const t = (clampedP - 0.66) / 0.02;
       extra +=
-        0.0275 * AVILA_SLOWDOWN +
-        0.007 * AVILA_SLOWDOWN * (t - (t * t * t - 0.5 * t * t * t * t));
+        0.29 * AVILA_SLOWDOWN +
+        0.02 * AVILA_SLOWDOWN * (t - (t * t * t - 0.5 * t * t * t * t));
     } else if (clampedP >= 0.68) {
-      extra += 0.031 * AVILA_SLOWDOWN;
+      extra += 0.30 * AVILA_SLOWDOWN;
     }
 
     return (clampedP + extra) / TRAMO_W_TOTAL;
@@ -231,6 +232,13 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
       }, resumeDelay);
     };
 
+    const isInteractiveTarget = (target: EventTarget | null) => {
+      if (!(target instanceof HTMLElement)) return false;
+      return Boolean(
+        target.closest('form, input, textarea, select, button, a, [contenteditable="true"]')
+      );
+    };
+
     const handleWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 1) return;
       const dir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
@@ -238,6 +246,7 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     };
 
     const handleTouchStart = (e: TouchEvent) => {
+      if (isInteractiveTarget(e.target)) return;
       touchStartYRef.current = e.touches[0].clientY;
       if (isInImmersiveViewport()) {
         isUserInteractingRef.current = true;
@@ -248,6 +257,7 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     };
 
     const handleTouchMove = (e: TouchEvent) => {
+      if (isInteractiveTarget(e.target)) return;
       if (touchStartYRef.current !== null) {
         const delta = touchStartYRef.current - e.touches[0].clientY;
         if (Math.abs(delta) > 3) {
@@ -257,7 +267,11 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
       }
     };
 
-    const handleTouchEnd = () => {
+    const handleTouchEnd = (e: TouchEvent) => {
+      if (isInteractiveTarget(e.target)) {
+        touchStartYRef.current = null;
+        return;
+      }
       touchStartYRef.current = null;
       if (interactionTimerRef.current) {
         clearTimeout(interactionTimerRef.current);
@@ -268,7 +282,10 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['ArrowDown', 'PageDown', 'Space', 'Down'].includes(e.key)) {
+      if (isInteractiveTarget(e.target) || isInteractiveTarget(document.activeElement)) {
+        return;
+      }
+      if (['ArrowDown', 'PageDown', 'Space', ' ', 'Down'].includes(e.key)) {
         markInteraction(1, 200);
       } else if (['ArrowUp', 'PageUp', 'Up'].includes(e.key)) {
         markInteraction(-1, 200);
@@ -321,42 +338,39 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     };
   }, [tiltActive]);
 
-  // Compute scroll progress directly from the pinning container
+  // Compute scroll progress directly from the pinning container without secondary rAF lag
+  const lastAppliedProgressRef = useRef(-1);
   useEffect(() => {
-    let ticking = false;
+    const syncProgress = () => {
+      if (!trackRef.current) return;
+      const rect = trackRef.current.getBoundingClientRect();
+      const totalScrollable = rect.height - window.innerHeight;
+      if (totalScrollable <= 0) return;
 
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (!trackRef.current) return;
-          const rect = trackRef.current.getBoundingClientRect();
-          const totalScrollable = rect.height - window.innerHeight;
-          if (totalScrollable <= 0) return;
+      // Normalized progress strictly in [0, 1] with smooth 50/50 time dilation across Bridge & El Ávila
+      const rawRatio = Math.min(1, Math.max(0, -rect.top / totalScrollable));
+      const clamped = rawRatioToCanonical(rawRatio);
 
-          // Normalized progress strictly in [0, 1] with smooth time dilation on back-floating tramo (20%..64%)
-          const rawRatio = Math.min(1, Math.max(0, -rect.top / totalScrollable));
-          const clamped = rawRatioToCanonical(rawRatio);
-
-          setProgress(clamped);
-          onScrollProgressChange?.(clamped);
-
-          // Update current scene definition
-          const active = SCENES.find(
-            (s) => clamped >= s.startProgress && clamped <= s.endProgress
-          ) || SCENES[SCENES.length - 1];
-          setCurrentScene(active);
-
-          ticking = false;
-        });
-        ticking = true;
+      if (Math.abs(clamped - lastAppliedProgressRef.current) < 1e-5) {
+        return;
       }
+      lastAppliedProgressRef.current = clamped;
+
+      setProgress(clamped);
+      onScrollProgressChange?.(clamped);
+
+      // Update current scene definition
+      const active = SCENES.find(
+        (s) => clamped >= s.startProgress && clamped <= s.endProgress
+      ) || SCENES[SCENES.length - 1];
+      setCurrentScene(active);
     };
 
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    handleScroll(); // Initial measure
+    window.addEventListener('scroll', syncProgress, { passive: true });
+    syncProgress(); // Initial measure
 
     return () => {
-      window.removeEventListener('scroll', handleScroll);
+      window.removeEventListener('scroll', syncProgress);
     };
   }, [onScrollProgressChange, rawRatioToCanonical]);
 
