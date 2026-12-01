@@ -96,14 +96,18 @@ export const Navigation: React.FC<NavigationProps> = ({
             </button>
           </div>
 
-          {/* Center Column: Centered Desktop Navigation Buttons */}
+          {/* Center Column: Centered Desktop Navigation Links */}
           <nav className="hidden lg:flex items-center justify-center gap-5 xl:gap-8 shrink-0">
             {navLinks.map((link) => {
               const active = isLinkActive(link);
               return (
-                <button
+                <a
                   key={link.id}
-                  onClick={() => handleLinkClick(link)}
+                  href={link.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    handleLinkClick(link);
+                  }}
                   className={`text-xs xl:text-[13px] font-bold tracking-[0.12em] xl:tracking-[0.14em] uppercase transition-colors relative py-1.5 px-1 group focus:outline-none whitespace-nowrap cursor-pointer ${
                     active
                       ? 'text-[#0B7E32] dark:text-[#21E45B]'
@@ -116,7 +120,7 @@ export const Navigation: React.FC<NavigationProps> = ({
                       active ? 'w-full dark:shadow-[0_0_8px_rgba(33,228,91,0.8)]' : 'w-0 group-hover:w-full'
                     }`}
                   />
-                </button>
+                </a>
               );
             })}
           </nav>

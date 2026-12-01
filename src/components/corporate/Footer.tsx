@@ -28,27 +28,27 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToTop, onNavigateSection
 
             {/* Quick Links */}
             <div className="flex flex-wrap items-center gap-6 text-xs font-semibold uppercase tracking-wider">
-              <button onClick={() => onNavigateSection('inicio')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              <a href="/" onClick={(e) => { e.preventDefault(); onNavigateSection('inicio'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Inicio
-              </button>
-              <button onClick={() => onNavigateSection('servicios')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/servicios" onClick={(e) => { e.preventDefault(); onNavigateSection('servicios'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Servicios
-              </button>
-              <button onClick={() => onNavigateSection('blog')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/blog" onClick={(e) => { e.preventDefault(); onNavigateSection('blog'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Blog
-              </button>
-              <button onClick={() => onNavigateSection('premios-y-trayectoria')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/premios-y-trayectoria" onClick={(e) => { e.preventDefault(); onNavigateSection('premios-y-trayectoria'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Premios y Trayectoria
-              </button>
-              <button onClick={() => onNavigateSection('nosotros')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/#nosotros" onClick={(e) => { e.preventDefault(); onNavigateSection('nosotros'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Nosotros
-              </button>
-              <button onClick={() => onNavigateSection('como-trabajamos')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/#como-trabajamos" onClick={(e) => { e.preventDefault(); onNavigateSection('como-trabajamos'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Cómo Trabajamos
-              </button>
-              <button onClick={() => onNavigateSection('contacto')} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
+              </a>
+              <a href="/contacto" onClick={(e) => { e.preventDefault(); onNavigateSection('contacto'); }} className="hover:text-[#0B7E32] dark:hover:text-[#21E45B] transition-colors cursor-pointer">
                 Contacto
-              </button>
+              </a>
             </div>
 
             {/* Back to top */}

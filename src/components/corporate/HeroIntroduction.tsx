@@ -70,10 +70,10 @@ export const HeroIntroduction: React.FC<HeroIntroductionProps> = ({
               <span>·</span>
               <span>PRIAMO PUBLICIDAD 2026</span>
             </div>
-            <h2 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#262D38] dark:text-white uppercase max-w-3xl leading-[1.05]">
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black tracking-tight text-[#262D38] dark:text-white uppercase max-w-3xl leading-[1.05]">
               TU IDEA <br />
               <span className="text-[#0B7E32] dark:text-[#21E45B] neon-text-glow">HECHA VISIBLE</span>
-            </h2>
+            </h1>
           </ScrollReveal>
 
           <ScrollReveal variant="up" delay={120} className="flex flex-col items-start md:items-end gap-3 text-left md:text-right">

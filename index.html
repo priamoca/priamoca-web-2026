@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>PRIAMO PUBLICIDAD · Ideas que se ven. Marcas que destacan.</title>
-    <meta name="description" content="Experiencia web inmersiva 2026 de Priamo Publicidad. Producción publicitaria, impresión en gran formato Roland, stands, exhibiciones y soluciones de marca." />
+    <meta name="description" content="Agencia de producción publicitaria e impresión en gran formato Roland TrueVIS en Venezuela: fachadas, vallas, stands, avisos corpóreos y rotulación." />
     <meta name="robots" content="index, follow" />
+    <link rel="canonical" href="https://priamoca.com.ve/" />
     <meta name="theme-color" content="#21E45B" />
 
     <!-- Official Brand Favicons & App Icons -->
@@ -19,9 +20,10 @@
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_VE" />
     <meta property="og:site_name" content="PRIAMO PUBLICIDAD" />
+    <meta property="og:url" content="https://priamoca.com.ve/" />
     <meta property="og:title" content="PRIAMO PUBLICIDAD · Ideas que se ven. Marcas que destacan." />
-    <meta property="og:description" content="Experiencia web inmersiva 2026 de Priamo Publicidad. Producción publicitaria, impresión en gran formato Roland, stands, exhibiciones y soluciones de marca." />
-    <meta property="og:image" content="/og-image.png" />
+    <meta property="og:description" content="Agencia de producción publicitaria e impresión en gran formato Roland TrueVIS en Venezuela: fachadas, vallas, stands, avisos corpóreos y rotulación." />
+    <meta property="og:image" content="https://priamoca.com.ve/og-image.png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="PRIAMO Publicidad — Creamos buena impresión" />
@@ -29,8 +31,8 @@
     <!-- Twitter / X Cards -->
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="PRIAMO PUBLICIDAD · Ideas que se ven. Marcas que destacan." />
-    <meta name="twitter:description" content="Experiencia web inmersiva 2026 de Priamo Publicidad. Producción publicitaria, impresión en gran formato Roland, stands, exhibiciones y soluciones de marca." />
-    <meta name="twitter:image" content="/og-image.png" />
+    <meta name="twitter:description" content="Agencia de producción publicitaria e impresión en gran formato Roland TrueVIS en Venezuela: fachadas, vallas, stands, avisos corpóreos y rotulación." />
+    <meta name="twitter:image" content="https://priamoca.com.ve/og-image.png" />
 
     <!-- Schema.org Structured Data -->
     <script type="application/ld+json">
@@ -38,12 +40,13 @@
         "@context": "https://schema.org",
         "@type": "LocalBusiness",
         "name": "PRIAMO PUBLICIDAD C.A.",
+        "url": "https://priamoca.com.ve",
         "description": "Producción publicitaria, impresión en gran formato Roland TrueVIS, stands, exhibiciones, rotulación vehicular y soluciones de marca en Venezuela.",
         "email": "priamopublicidad@gmail.com",
         "telephone": "+58-412-6026814",
         "foundingDate": "2014",
         "taxID": "J-40393065-1",
-        "image": "/og-image.png",
+        "image": "https://priamoca.com.ve/og-image.png",
         "sameAs": [
           "https://instagram.com/priamopublicidad"
         ]
@@ -58,15 +61,12 @@
           } else {
             document.documentElement.classList.remove('dark');
           }
-          var canonicalUrl = window.location.origin + window.location.pathname;
-          var link = document.createElement('link');
-          link.rel = 'canonical';
-          link.href = canonicalUrl;
-          document.head.appendChild(link);
-          var ogUrl = document.createElement('meta');
-          ogUrl.setAttribute('property', 'og:url');
-          ogUrl.content = canonicalUrl;
-          document.head.appendChild(ogUrl);
+          var p = (window.location.pathname || '/').toLowerCase().replace(/\/+$/, '') || '/';
+          var canonicalUrl = 'https://priamoca.com.ve' + (p === '/' ? '/' : p);
+          var link = document.querySelector('link[rel="canonical"]');
+          if (link) link.setAttribute('href', canonicalUrl);
+          var ogUrl = document.querySelector('meta[property="og:url"]');
+          if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
         } catch (e) {}
       })();
     </script>

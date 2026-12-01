@@ -14,6 +14,7 @@ import { ContactoPage } from './pages/ContactoPage';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
 import { InfoRouterShell } from './components/info/InfoRouterShell';
 import { AiStudioPreviewAccess } from './components/info/AiStudioPreviewAccess';
+import { applyRouteSeoMetadata } from './utils/seo';
 
 export default function App() {
   const { currentPath, navigate, params, hash } = useRouter();
@@ -22,6 +23,10 @@ export default function App() {
   const [isProgrammaticNavigating, setIsProgrammaticNavigating] = useState(false);
   const [resetTrigger, setResetTrigger] = useState(0);
   const [activeSection, setActiveSection] = useState<string>('inicio');
+
+  useEffect(() => {
+    applyRouteSeoMetadata(currentPath);
+  }, [currentPath]);
 
   // Handle phone tilt toggle with iOS DeviceOrientation permission handling
   const handleToggleTilt = useCallback(() => {

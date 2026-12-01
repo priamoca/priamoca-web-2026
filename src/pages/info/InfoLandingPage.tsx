@@ -14,6 +14,9 @@ export const InfoLandingPage: React.FC<InfoLandingPageProps> = ({ onNavigate }) 
 
   return (
     <div className="bg-white dark:bg-[#07090D] text-[#262D38] dark:text-[#F5F7FA]">
+      <h1 className="sr-only">
+        PRIAMO Publicidad — Impresión de gran formato, experiencias e imagen de marca
+      </h1>
       {/* Above-the-fold: 100% viewport 3 equal columns with ascending green panel */}
       <InfoThreeColumns onNavigate={handleNavigateRoute} />
 
