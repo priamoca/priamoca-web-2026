@@ -76,7 +76,7 @@ export const ServiciosPage: React.FC<ServiciosPageProps> = ({
                   <span className="text-[#0B7E32] dark:text-[#21E45B] neon-text-glow">PUBLICITARIA INTEGRAL</span>
                 </h1>
                 <p className="mt-6 text-base sm:text-lg text-neutral-700 dark:text-neutral-300 max-w-2xl font-light leading-relaxed">
-                  Desde gigantografías urbanas y pabellones arquitectónicos de feria, hasta avisos corpóreos tridimensionales con iluminación LED, flotas vehiculares y artículos de marca con acabado premium.
+                  Somos una agencia creativa de impresión de gran formato con base en Venezuela a la que le gusta involucrarse de verdad en cada proyecto. Nuestro lema, "Creamos Buena Impresión", significa entenderte antes de proponer, enfocarnos en hacer antes que prometer y, sobre todo, trabajar en equipo contigo desde el primer día para encontrar soluciones hechas a tu medida.
                 </p>
               </div>
             </ScrollReveal>

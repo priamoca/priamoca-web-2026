@@ -1,5 +1,5 @@
 import React from 'react';
-import { ChevronDown, Compass } from 'lucide-react';
+import { ChevronDown, Compass, Volume2 } from 'lucide-react';
 import { SceneDef } from '../../types';
 
 interface SceneHUDProps {
@@ -7,12 +7,16 @@ interface SceneHUDProps {
   currentScene: SceneDef;
   onJumpToProgress?: (target: number) => void;
   onStartAutoScroll?: () => void;
+  audioNeedsUnlock?: boolean;
+  onEnableAudio?: () => void;
 }
 
 export const SceneHUD: React.FC<SceneHUDProps> = ({
   progress,
   currentScene,
   onStartAutoScroll,
+  audioNeedsUnlock = false,
+  onEnableAudio,
 }) => {
   // Show the prominent "DESLIZA PARA ENTRAR" at 0%, and fade it out smoothly starting at 3% (0.03 to 0.05)
   const promptOpacity = Math.max(0, 1 - Math.max(0, (progress - 0.03) / (0.05 - 0.03)));
@@ -69,8 +73,21 @@ export const SceneHUD: React.FC<SceneHUDProps> = ({
         </div>
       )}
 
-      {/* Empty bottom spacer to preserve vertical centering of the 0% prompt */}
-      <div aria-hidden="true" />
+      {/* Explicit user activation fallback shown ONLY if browser autoplay policy blocked scroll-initiated audio */}
+      {audioNeedsUnlock && progress > 0.005 && progress < 0.91 ? (
+        <div className="self-center pointer-events-auto">
+          <button
+            type="button"
+            onClick={() => onEnableAudio?.()}
+            className="px-4 py-2 rounded-full bg-white/95 dark:bg-[#07090D]/90 backdrop-blur-md border border-[#0B7E32]/40 dark:border-[#21E45B]/40 shadow-lg hover:border-[#21E45B] transition-all flex items-center gap-2 text-[11px] sm:text-xs font-bold tracking-wider uppercase text-[#262D38] dark:text-white cursor-pointer focus:outline-none"
+          >
+            <Volume2 className="w-3.5 h-3.5 text-[#0B7E32] dark:text-[#21E45B]" />
+            <span>Activar sonido</span>
+          </button>
+        </div>
+      ) : (
+        <div aria-hidden="true" />
+      )}
     </div>
   );
 };

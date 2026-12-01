@@ -36,10 +36,6 @@ export const RolandPrinterScene: React.FC<RolandPrinterSceneProps> = ({
   // Focus point translation (from top printhead down to full printer view)
   const translateY = (1 - zoomOutProgress) * -18; // shifts upward when zoomed into printhead
 
-  // Printhead carriage horizontal sweep (Scene 07)
-  // Generates oscillating sweep synchronized with progress
-  const carriageSweep = Math.sin(progress * 70) * 120;
-
   // Banner print advance (rolls down as scroll progresses)
   const printAdvance = Math.min(1, Math.max(0, (progress - 0.70) / (0.94 - 0.70)));
 
@@ -74,52 +70,6 @@ export const RolandPrinterScene: React.FC<RolandPrinterSceneProps> = ({
           transformOrigin: '50% 38%', // focuses on the printhead rail initially
         }}
       >
-        {/* Close-Up Mechanical Printhead Elements (Rendered during Scene 07) */}
-        {zoomOutProgress < 0.6 && (
-          <div
-            className="absolute z-20 pointer-events-none transition-opacity duration-200"
-            style={{
-              top: '32%',
-              left: '50%',
-              transform: `translateX(-50%) translateX(${carriageSweep}px)`,
-              opacity: Math.max(0, 1 - zoomOutProgress * 1.8),
-            }}
-          >
-            {/* Macro Printhead Carriage Box */}
-            <div className="w-56 h-36 bg-gradient-to-b from-[#2A2E35] to-[#12151B] rounded-md border border-white/20 shadow-2xl relative flex flex-col justify-between p-3">
-              {/* Roland Logo & Status */}
-              <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                <span className="text-[10px] tracking-widest text-[#00D2FF] font-bold">
-                  Roland TrueVIS VG3
-                </span>
-                <span className="w-2 h-2 rounded-full bg-[#21E45B] shadow-[0_0_8px_#21E45B]" />
-              </div>
-
-              {/* Ink Tubes & Delivery lines */}
-              <div className="flex justify-between items-center px-1 my-1">
-                {['#00D2FF', '#FF007A', '#FFD200', '#07090D', '#FF6B00', '#21E45B'].map((color, i) => (
-                  <div key={i} className="flex flex-col items-center gap-0.5">
-                    <div className="w-2 h-4 rounded-full border border-white/20" style={{ backgroundColor: color }} />
-                    <span className="text-[7px] text-neutral-400">CH{i + 1}</span>
-                  </div>
-                ))}
-              </div>
-
-              {/* Optical Rail & UV LED Curing Light Beam */}
-              <div className="flex items-center justify-between pt-1 border-t border-white/10">
-                <div className="text-[8px] text-neutral-400">PRECISION HEAD · 1440 DPI</div>
-                <div className="text-[8px] text-[#21E45B] animate-pulse">ACTIVE PRINT</div>
-              </div>
-
-              {/* UV Curing Light emitting from bottom */}
-              <div className="absolute -bottom-8 left-4 right-4 h-8 bg-gradient-to-b from-[#00D2FF]/40 to-transparent blur-sm pointer-events-none" />
-            </div>
-
-            {/* Precision Optical Rail behind carriage */}
-            <div className="absolute top-1/2 -left-[500px] -right-[500px] h-3 bg-gradient-to-b from-[#555E6D] to-[#1F242D] -z-10 shadow-lg border-y border-white/20" />
-          </div>
-        )}
-
         {/* Real Full Roland TrueVIS VG3-540 Machine (`Impresora_Roland_TrueVIS_con_banner_azul_286c8d4c.png`) */}
         <div className="relative w-full max-w-[1100px] flex items-center justify-center px-4">
           <img

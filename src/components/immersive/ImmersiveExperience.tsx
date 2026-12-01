@@ -5,6 +5,10 @@ import { TunnelScene3D } from './TunnelScene3D';
 import { PriamitoActor } from './PriamitoActor';
 import { RolandPrinterScene } from './RolandPrinterScene';
 import { SceneHUD } from './SceneHUD';
+import {
+  ImmersiveSoundtrackController,
+  type SoundtrackPhase,
+} from '../../utils/immersiveAudio';
 
 interface ImmersiveExperienceProps {
   onExploreProjects: () => void;
@@ -40,7 +44,16 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
 
   const interactionTimerRef = useRef<NodeJS.Timeout | null>(null);
   const touchStartYRef = useRef<number | null>(null);
+  const pendingForwardTouchAudioRef = useRef(false);
   const rafIdRef = useRef<number | null>(null);
+
+  // Soundtrack controller & run lifecycle tracking (strictly single instance per journey)
+  const soundtrackRef = useRef<ImmersiveSoundtrackController | null>(null);
+  if (!soundtrackRef.current) {
+    soundtrackRef.current = new ImmersiveSoundtrackController();
+  }
+  const [soundtrackPhase, setSoundtrackPhase] = useState<SoundtrackPhase>('idle');
+  const hasEnteredRunRef = useRef(false);
 
   // Speed: fluid, cinematic traversal (~324px per second)
   const AUTO_SCROLL_SPEED = 324;
@@ -125,12 +138,45 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     }
   }, [isProgrammaticNavigating]);
 
-  // Handle Inicio click / reset signal: return to 0 with auto-scroll ready for first scroll
+  // Preload MP3 bytes asynchronously, sync phase subscription, and manage tab visibility / unmount cleanup
+  useEffect(() => {
+    const controller = soundtrackRef.current;
+    if (!controller) return;
+
+    controller.preload();
+    const unsubscribe = controller.subscribe(setSoundtrackPhase);
+
+    const handleVisibilityChange = () => {
+      if (document.hidden) {
+        controller.pauseForBackground();
+      } else if (isInImmersiveViewport()) {
+        controller.resumeFromBackground();
+      }
+    };
+
+    const handlePageHide = () => {
+      controller.pauseForBackground();
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pagehide', handlePageHide);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('pagehide', handlePageHide);
+      unsubscribe();
+      controller.dispose();
+    };
+  }, [isInImmersiveViewport]);
+
+  // Handle Inicio click / reset signal: return to 0 with auto-scroll & soundtrack ready for a new run
   useEffect(() => {
     if (resetTrigger > 0) {
       isAutoScrollingRef.current = false;
       isUserInteractingRef.current = false;
       autoScrollDirectionRef.current = 1;
+      hasEnteredRunRef.current = false;
+      soundtrackRef.current?.resetForNewRun();
       setProgress(0);
       onScrollProgressChange?.(0);
       setCurrentScene(SCENES[0]);
@@ -141,6 +187,9 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
   const triggerAutoScroll = useCallback((dir: 1 | -1 = 1) => {
     // Respect user reduced-motion preference or programmatic lock
     if (isProgrammaticNavRef.current) return;
+    if (dir === 1 && lastAppliedProgressRef.current < 0.91) {
+      soundtrackRef.current?.startFromGesture('explicit');
+    }
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       return;
     }
@@ -242,12 +291,22 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     const handleWheel = (e: WheelEvent) => {
       if (Math.abs(e.deltaY) < 1) return;
       const dir: 1 | -1 = e.deltaY > 0 ? 1 : -1;
+      if (
+        dir === 1 &&
+        !isProgrammaticNavRef.current &&
+        isInImmersiveViewport() &&
+        lastAppliedProgressRef.current < 0.91 &&
+        soundtrackRef.current?.getPhase() === 'idle'
+      ) {
+        soundtrackRef.current.startFromGesture('passive');
+      }
       markInteraction(dir, 190);
     };
 
     const handleTouchStart = (e: TouchEvent) => {
       if (isInteractiveTarget(e.target)) return;
       touchStartYRef.current = e.touches[0].clientY;
+      pendingForwardTouchAudioRef.current = false;
       if (isInImmersiveViewport()) {
         isUserInteractingRef.current = true;
       }
@@ -262,6 +321,9 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
         const delta = touchStartYRef.current - e.touches[0].clientY;
         if (Math.abs(delta) > 3) {
           const dir: 1 | -1 = delta > 0 ? 1 : -1; // delta > 0: swiping up -> scroll down -> forward
+          if (dir === 1 && isInImmersiveViewport() && lastAppliedProgressRef.current < 0.91) {
+            pendingForwardTouchAudioRef.current = true;
+          }
           markInteraction(dir, 180);
         }
       }
@@ -270,8 +332,21 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
     const handleTouchEnd = (e: TouchEvent) => {
       if (isInteractiveTarget(e.target)) {
         touchStartYRef.current = null;
+        pendingForwardTouchAudioRef.current = false;
         return;
       }
+      if (
+        pendingForwardTouchAudioRef.current &&
+        !isProgrammaticNavRef.current &&
+        isInImmersiveViewport() &&
+        lastAppliedProgressRef.current < 0.91
+      ) {
+        const phase = soundtrackRef.current?.getPhase();
+        if (phase === 'idle' || phase === 'blocked') {
+          soundtrackRef.current?.startFromGesture('explicit');
+        }
+      }
+      pendingForwardTouchAudioRef.current = false;
       touchStartYRef.current = null;
       if (interactionTimerRef.current) {
         clearTimeout(interactionTimerRef.current);
@@ -286,6 +361,16 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
         return;
       }
       if (['ArrowDown', 'PageDown', 'Space', ' ', 'Down'].includes(e.key)) {
+        if (
+          !isProgrammaticNavRef.current &&
+          isInImmersiveViewport() &&
+          lastAppliedProgressRef.current < 0.91
+        ) {
+          const phase = soundtrackRef.current?.getPhase();
+          if (phase === 'idle' || phase === 'blocked') {
+            soundtrackRef.current?.startFromGesture('explicit');
+          }
+        }
         markInteraction(1, 200);
       } else if (['ArrowUp', 'PageUp', 'Up'].includes(e.key)) {
         markInteraction(-1, 200);
@@ -359,6 +444,32 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
       setProgress(clamped);
       onScrollProgressChange?.(clamped);
 
+      // Soundtrack lifecycle synchronization (strictly without altering scroll animation)
+      const controller = soundtrackRef.current;
+      if (controller) {
+        if (!isProgrammaticNavRef.current && clamped > 0.03 && clamped < 0.98) {
+          hasEnteredRunRef.current = true;
+        }
+
+        const currentAudioPhase = controller.getPhase();
+        if (clamped >= 0.98) {
+          if (
+            currentAudioPhase === 'playing' ||
+            currentAudioPhase === 'starting' ||
+            currentAudioPhase === 'blocked'
+          ) {
+            controller.fadeOutAndStop(1.2, true);
+          }
+        } else if (
+          clamped <= 0.004 &&
+          hasEnteredRunRef.current &&
+          !isProgrammaticNavRef.current
+        ) {
+          hasEnteredRunRef.current = false;
+          controller.resetForNewRun();
+        }
+      }
+
       // Update current scene definition
       const active = SCENES.find(
         (s) => clamped >= s.startProgress && clamped <= s.endProgress
@@ -397,7 +508,18 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
       className="relative w-full h-[597vh] bg-white dark:bg-[#07090D] transition-colors duration-200"
     >
       {/* Sticky Fullscreen 100vh Viewport */}
-      <div className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center">
+      <div
+        onClick={(e) => {
+          if (
+            soundtrackRef.current?.getPhase() === 'blocked' &&
+            lastAppliedProgressRef.current < 0.91 &&
+            !(e.target instanceof HTMLElement && e.target.closest('form, input, textarea, select, button, a'))
+          ) {
+            soundtrackRef.current.startFromGesture('explicit');
+          }
+        }}
+        className="sticky top-0 w-full h-screen overflow-hidden flex items-center justify-center"
+      >
         {/* Scene 01, 02: Architectural Booth & TV Portal */}
         <BoothScene
           progress={progress}
@@ -434,6 +556,10 @@ export const ImmersiveExperience: React.FC<ImmersiveExperienceProps> = ({
           currentScene={currentScene}
           onJumpToProgress={handleJumpToProgress}
           onStartAutoScroll={() => triggerAutoScroll(1)}
+          audioNeedsUnlock={soundtrackPhase === 'blocked'}
+          onEnableAudio={() => {
+            soundtrackRef.current?.startFromGesture('explicit');
+          }}
         />
       </div>
     </div>
