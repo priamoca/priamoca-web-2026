@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { preloadPriamitoFrames } from '../../data/priamitoFrames';
 
 interface BoothSceneProps {
@@ -7,22 +7,26 @@ interface BoothSceneProps {
   tiltY: number;    // -1 to 1
 }
 
-const BRIDGE_BG_SRC = '/assets/aistudio/IMG_3079_3a0611fd.PNG';
-const AVILA_BG_SRC = '/assets/aistudio/IMG_3078_98ebca1a.PNG';
+const BRIDGE_BG_SRC = '/assets/optimized/puente-lago-1672.webp';
+const BRIDGE_BG_SRCSET =
+  '/assets/optimized/puente-lago-1024.webp 1024w, /assets/optimized/puente-lago-1672.webp 1672w';
+
+const AVILA_BG_SRC = '/assets/optimized/avila-1672.webp';
+const AVILA_BG_SRCSET =
+  '/assets/optimized/avila-1024.webp 1024w, /assets/optimized/avila-1672.webp 1672w';
+
 const ROLAND_BG_SRC = '/assets/aistudio/Impresora_Roland_TrueVIS_con_banner_azul_286c8d4c.png';
 
-let scenarioAssetsPreloaded = false;
+let rolandPreloaded = false;
 const preloadedScenarioImgs: HTMLImageElement[] = [];
 
-function preloadScenarioAssets() {
-  if (typeof window === 'undefined' || scenarioAssetsPreloaded) return;
-  scenarioAssetsPreloaded = true;
-  [BRIDGE_BG_SRC, AVILA_BG_SRC, ROLAND_BG_SRC].forEach((src) => {
-    const img = new Image();
-    img.decoding = 'async';
-    img.src = src;
-    preloadedScenarioImgs.push(img);
-  });
+function preloadRolandAsset() {
+  if (typeof window === 'undefined' || rolandPreloaded) return;
+  rolandPreloaded = true;
+  const img = new Image();
+  img.decoding = 'async';
+  img.src = ROLAND_BG_SRC;
+  preloadedScenarioImgs.push(img);
 }
 
 export const BoothScene: React.FC<BoothSceneProps> = ({
@@ -30,10 +34,31 @@ export const BoothScene: React.FC<BoothSceneProps> = ({
   tiltX,
   tiltY,
 }) => {
-  // Preload all Priamito frames and scenario backgrounds on mount to eliminate flicker
+  const avilaImgRef = useRef<HTMLImageElement | null>(null);
+
+  // Preload Priamito frames and defer non-critical scenario decode so Bridge LCP stays uncontested
   useEffect(() => {
     preloadPriamitoFrames();
-    preloadScenarioAssets();
+
+    const triggerSecondaryPrepare = () => {
+      preloadRolandAsset();
+      if (avilaImgRef.current && typeof avilaImgRef.current.decode === 'function') {
+        avilaImgRef.current.decode().catch(() => {});
+      }
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    if (typeof win.requestIdleCallback === 'function') {
+      const idleId = win.requestIdleCallback(triggerSecondaryPrepare, { timeout: 500 });
+      return () => win.cancelIdleCallback?.(idleId);
+    }
+
+    const timerId = window.setTimeout(triggerSecondaryPrepare, 180);
+    return () => window.clearTimeout(timerId);
   }, []);
 
   const [isMobile, setIsMobile] = React.useState(() => {
@@ -113,6 +138,10 @@ export const BoothScene: React.FC<BoothSceneProps> = ({
       >
         <img
           src={BRIDGE_BG_SRC}
+          srcSet={BRIDGE_BG_SRCSET}
+          sizes="100vw"
+          width={1672}
+          height={941}
           alt="Puente sobre el Lago de Maracaibo - Priamo Publicidad"
           loading="eager"
           decoding="sync"
@@ -144,10 +173,21 @@ export const BoothScene: React.FC<BoothSceneProps> = ({
         }}
       >
         <img
+          ref={avilaImgRef}
           src={AVILA_BG_SRC}
+          srcSet={AVILA_BG_SRCSET}
+          sizes="100vw"
+          width={1672}
+          height={941}
           alt="El Ávila - Caracas, Priamo Publicidad"
           loading="eager"
-          decoding="sync"
+          decoding="async"
+          fetchPriority="low"
+          onLoad={() => {
+            if (typeof avilaImgRef.current?.decode === 'function') {
+              avilaImgRef.current.decode().catch(() => {});
+            }
+          }}
           className="w-full h-full object-cover object-[50%_45%] block"
           draggable={false}
         />

@@ -17,9 +17,15 @@ export const Footer: React.FC<FooterProps> = ({ onScrollToTop, onNavigateSection
             {/* Brand Logo centered over Slogan */}
             <div className="flex flex-col items-center sm:items-start text-center sm:text-left gap-2.5">
               <img
-                src="/assets/aistudio/logo-priamo_9af7d3f3.png"
+                src="/assets/optimized/logo-priamo-128.webp"
+                srcSet="/assets/optimized/logo-priamo-128.webp 128w, /assets/optimized/logo-priamo-164.webp 164w"
+                sizes="48px"
+                width={48}
+                height={48}
                 alt="Priamo Publicidad"
-                className="h-12 w-auto object-contain drop-shadow-[0_2px_8px_rgba(11,126,50,0.16)] dark:drop-shadow-[0_0_12px_rgba(33,228,91,0.4)]"
+                loading="lazy"
+                decoding="async"
+                className="h-12 w-auto aspect-square object-contain drop-shadow-[0_2px_8px_rgba(11,126,50,0.16)] dark:drop-shadow-[0_0_12px_rgba(33,228,91,0.4)]"
               />
               <span className="text-xs font-bold tracking-wider text-[#0B7E32] dark:text-[#21E45B] block">
                 #CreamosBuenaImpresión

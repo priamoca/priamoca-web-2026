@@ -89,8 +89,13 @@ export const Navigation: React.FC<NavigationProps> = ({
               aria-label="Priamo Publicidad Inicio"
             >
               <img
-                src="/assets/aistudio/logo-priamo_9af7d3f3.png"
+                src="/assets/optimized/logo-priamo-164.webp"
+                srcSet="/assets/optimized/logo-priamo-164.webp 164w, /assets/optimized/logo-priamo-256.webp 256w"
+                sizes="(min-width: 1024px) 82px, (min-width: 768px) 74px, (min-width: 640px) 68px, 56px"
+                width={82}
+                height={82}
                 alt="Priamo Publicidad"
+                decoding="async"
                 className="h-14 sm:h-[68px] md:h-[74px] lg:h-[82px] w-auto aspect-square object-contain drop-shadow-[0_2px_10px_rgba(11,126,50,0.22)] dark:drop-shadow-[0_0_18px_rgba(33,228,91,0.55)] group-hover:scale-105 transition-transform"
               />
             </button>
