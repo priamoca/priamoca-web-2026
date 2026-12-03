@@ -1,4 +1,4 @@
-import React, { useState, useCallback, useEffect } from 'react';
+import React, { useState, useCallback, useEffect, Suspense, lazy } from 'react';
 import { useRouter } from './utils/router';
 import { Navigation } from './components/Navigation';
 import { ImmersiveExperience } from './components/immersive/ImmersiveExperience';
@@ -7,14 +7,31 @@ import { FeaturedProjects } from './components/corporate/FeaturedProjects';
 import { HowWeWork } from './components/corporate/HowWeWork';
 import { TrustTrajectory } from './components/corporate/TrustTrajectory';
 import { Footer } from './components/corporate/Footer';
-import { ServiciosPage } from './pages/ServiciosPage';
-import { BlogPage } from './pages/BlogPage';
-import { PremiosTrayectoriaPage } from './pages/PremiosTrayectoriaPage';
-import { ContactoPage } from './pages/ContactoPage';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
-import { InfoRouterShell } from './components/info/InfoRouterShell';
-import { AiStudioPreviewAccess } from './components/info/AiStudioPreviewAccess';
 import { applyRouteSeoMetadata } from './utils/seo';
+import {
+  loadServiciosPage,
+  loadBlogPage,
+  loadPremiosTrayectoriaPage,
+  loadContactoPage,
+  loadInfoRouterShell,
+  loadAiStudioPreviewAccess,
+} from './utils/routePrefetch';
+
+const ServiciosPage = lazy(loadServiciosPage);
+const BlogPage = lazy(loadBlogPage);
+const PremiosTrayectoriaPage = lazy(loadPremiosTrayectoriaPage);
+const ContactoPage = lazy(loadContactoPage);
+const InfoRouterShell = lazy(loadInfoRouterShell);
+const AiStudioPreviewAccess = lazy(loadAiStudioPreviewAccess);
+
+const isPreviewHost = () =>
+  typeof window !== 'undefined' &&
+  (window.location.hostname === 'localhost' ||
+    window.location.hostname === '127.0.0.1' ||
+    window.location.hostname.startsWith('ais-dev-'));
+
+const RouteSuspenseShell = <div className="min-h-screen bg-white dark:bg-[#07090D]" aria-hidden="true" />;
 
 export default function App() {
   const { currentPath, navigate, params, hash } = useRouter();
@@ -121,6 +138,8 @@ export default function App() {
     return () => window.removeEventListener('scroll', updateActiveSection);
   }, [currentPath, isProgrammaticNavigating]);
 
+  const showPreviewAccess = isPreviewHost();
+
   // Route 0: Public Editorial Landing (/info & /info/*)
   if (
     currentPath === '/info' ||
@@ -130,9 +149,15 @@ export default function App() {
   ) {
     return (
       <>
-        <InfoRouterShell currentPath={currentPath} onNavigate={navigate} />
+        <Suspense fallback={RouteSuspenseShell}>
+          <InfoRouterShell currentPath={currentPath} onNavigate={navigate} />
+        </Suspense>
         <WhatsAppFloatingButton visible={currentPath !== '/info'} />
-        <AiStudioPreviewAccess currentPath={currentPath} onNavigate={navigate} />
+        {showPreviewAccess && (
+          <Suspense fallback={null}>
+            <AiStudioPreviewAccess currentPath={currentPath} onNavigate={navigate} />
+          </Suspense>
+        )}
       </>
     );
   }
@@ -151,12 +176,14 @@ export default function App() {
           onNavigateSection={scrollToSection}
           onResetToHome={handleResetToHome}
         />
-        <ServiciosPage
-          onNavigate={navigate}
-          onSelectServiceForQuote={(serviceTitle) => {
-            navigate(`/contacto?servicio=${encodeURIComponent(serviceTitle)}`);
-          }}
-        />
+        <Suspense fallback={RouteSuspenseShell}>
+          <ServiciosPage
+            onNavigate={navigate}
+            onSelectServiceForQuote={(serviceTitle) => {
+              navigate(`/contacto?servicio=${encodeURIComponent(serviceTitle)}`);
+            }}
+          />
+        </Suspense>
         <WhatsAppFloatingButton visible={true} />
       </div>
     );
@@ -176,7 +203,9 @@ export default function App() {
           onNavigateSection={scrollToSection}
           onResetToHome={handleResetToHome}
         />
-        <BlogPage onNavigate={navigate} />
+        <Suspense fallback={RouteSuspenseShell}>
+          <BlogPage onNavigate={navigate} />
+        </Suspense>
         <WhatsAppFloatingButton visible={true} />
       </div>
     );
@@ -196,7 +225,9 @@ export default function App() {
           onNavigateSection={scrollToSection}
           onResetToHome={handleResetToHome}
         />
-        <PremiosTrayectoriaPage onNavigate={navigate} />
+        <Suspense fallback={RouteSuspenseShell}>
+          <PremiosTrayectoriaPage onNavigate={navigate} />
+        </Suspense>
         <WhatsAppFloatingButton visible={true} />
       </div>
     );
@@ -216,11 +247,13 @@ export default function App() {
           onNavigateSection={scrollToSection}
           onResetToHome={handleResetToHome}
         />
-        <ContactoPage
-          onNavigate={navigate}
-          initialService={params.servicio}
-          initialProject={params.proyecto}
-        />
+        <Suspense fallback={RouteSuspenseShell}>
+          <ContactoPage
+            onNavigate={navigate}
+            initialService={params.servicio}
+            initialProject={params.proyecto}
+          />
+        </Suspense>
         <WhatsAppFloatingButton visible={true} />
       </div>
     );
@@ -300,8 +333,12 @@ export default function App() {
       {/* Floating WhatsApp Button: Active everywhere EXCEPT during the 3D immersive animation */}
       <WhatsAppFloatingButton visible={scrollProgress >= 0.98} />
 
-      {/* Exclusive AI Studio / localhost quick preview bar to jump directly to /info */}
-      <AiStudioPreviewAccess currentPath={currentPath} onNavigate={navigate} />
+      {/* Exclusive AI Studio / localhost quick preview bar to jump directly to /info (never fetched on production) */}
+      {showPreviewAccess && (
+        <Suspense fallback={null}>
+          <AiStudioPreviewAccess currentPath={currentPath} onNavigate={navigate} />
+        </Suspense>
+      )}
     </div>
   );
 }

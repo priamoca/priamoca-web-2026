@@ -31,9 +31,13 @@ export const TrustTrajectory: React.FC = () => {
           {brand}
         </span>
         <img
-          src="/assets/aistudio/Isotipo_verde_eda054df.PNG"
+          src="/assets/optimized/isotipo-verde-64.webp"
           alt=""
           aria-hidden="true"
+          width={24}
+          height={24}
+          loading="lazy"
+          decoding="async"
           className="w-5 h-5 sm:w-6 sm:h-6 object-contain shrink-0 select-none"
           draggable={false}
         />
@@ -87,7 +91,13 @@ export const TrustTrajectory: React.FC = () => {
         <ScrollReveal variant="scale" delay={120}>
           <div className="mt-12 sm:mt-14 flex justify-center w-full">
             <img
-              src="/assets/aistudio/priamo-publicidad-stickers_122ffc93.png"
+              src="/assets/optimized/priamo-stickers-660.webp"
+              srcSet="/assets/optimized/priamo-stickers-360.webp 360w, /assets/optimized/priamo-stickers-660.webp 660w"
+              sizes="(min-width: 768px) 330px, (min-width: 640px) 300px, 250px"
+              width={330}
+              height={301}
+              loading="lazy"
+              decoding="async"
               alt="Sticker circular de Priamo Publicidad con Priamito"
               className="w-full max-w-[250px] sm:max-w-[300px] md:max-w-[330px] h-auto object-contain select-none drop-shadow-[0_10px_24px_rgba(15,23,42,0.12)] dark:drop-shadow-none"
             />

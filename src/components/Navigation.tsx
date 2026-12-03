@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Smartphone, Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../utils/theme';
+import { prefetchRoute } from '../utils/routePrefetch';
 
 interface NavigationProps {
   currentPath: string;
@@ -109,6 +110,9 @@ export const Navigation: React.FC<NavigationProps> = ({
                 <a
                   key={link.id}
                   href={link.path}
+                  onMouseEnter={() => prefetchRoute(link.path)}
+                  onFocus={() => prefetchRoute(link.path)}
+                  onTouchStart={() => prefetchRoute(link.path)}
                   onClick={(e) => {
                     e.preventDefault();
                     handleLinkClick(link);
@@ -182,6 +186,9 @@ export const Navigation: React.FC<NavigationProps> = ({
 
             {/* Primary Action Button -> Navigates to independent /contacto page */}
             <button
+              onMouseEnter={() => prefetchRoute('/contacto')}
+              onFocus={() => prefetchRoute('/contacto')}
+              onTouchStart={() => prefetchRoute('/contacto')}
               onClick={() => {
                 setMobileMenuOpen(false);
                 onNavigate('/contacto');
@@ -224,6 +231,9 @@ export const Navigation: React.FC<NavigationProps> = ({
                 return (
                   <button
                     key={link.id}
+                    onMouseEnter={() => prefetchRoute(link.path)}
+                    onFocus={() => prefetchRoute(link.path)}
+                    onTouchStart={() => prefetchRoute(link.path)}
                     onClick={() => handleLinkClick(link)}
                     className={`text-left py-2.5 text-lg font-bold uppercase tracking-wider transition-colors flex items-center justify-between ${
                       active
