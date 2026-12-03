@@ -1,4 +1,4 @@
-export const IMMERSIVE_SOUNDTRACK_URL = '/assets/aistudio/1201__1__2762282d.MP3';
+export const IMMERSIVE_SOUNDTRACK_URL = '/assets/aistudio/1202__2__a9245007.MP3';
 
 export type SoundtrackPhase =
   | 'idle'
@@ -57,6 +57,8 @@ export class ImmersiveSoundtrackController {
   private ctx: AudioContext | null = null;
   private activeSource: AudioBufferSourceNode | null = null;
   private activeGain: GainNode | null = null;
+  private trackStartCtxTime = 0;
+  private trackDuration = 0;
 
   // Fallback HTMLAudioElement if Web Audio decode/context fails on an unsupported environment
   private fallbackAudio: HTMLAudioElement | null = null;
@@ -171,10 +173,14 @@ export class ImmersiveSoundtrackController {
         this.ctx = new AudioCtx();
       }
 
-      // Must be invoked synchronously within the user gesture stack (especially iOS Safari)
-      const resumePromise =
-        this.ctx.state !== 'running' ? this.ctx.resume() : Promise.resolve();
-      await resumePromise;
+      // Must be invoked synchronously within the user gesture stack (especially iOS Safari).
+      // Race with a short timeout so untrusted gestures never wedge phase in 'starting'.
+      if (this.ctx.state !== 'running') {
+        await Promise.race([
+          this.ctx.resume().catch(() => {}),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 350)),
+        ]);
+      }
 
       if (this.isStaleAttempt(currentAttempt)) {
         return false;
@@ -238,6 +244,8 @@ export class ImmersiveSoundtrackController {
 
       this.activeSource = source;
       this.activeGain = gain;
+      this.trackStartCtxTime = now;
+      this.trackDuration = duration;
       source.start(0);
       this.setPhase('playing');
       return true;
@@ -538,9 +546,25 @@ export class ImmersiveSoundtrackController {
         .then(() => {
           if (!this.ctx || !this.activeGain || this.phase !== 'playing') return;
           const now = this.ctx.currentTime;
+          const trackEndCtxTime = this.trackStartCtxTime + this.trackDuration;
+          const remaining = Math.max(0, trackEndCtxTime - now);
+          const fadeOut = Math.min(NATURAL_FADE_OUT_SEC, Math.max(0.2, this.trackDuration * 0.25));
+
           this.activeGain.gain.cancelScheduledValues(now);
           this.activeGain.gain.setValueAtTime(0, now);
-          this.activeGain.gain.linearRampToValueAtTime(TARGET_GAIN, now + 0.4);
+
+          if (remaining <= 0.05) {
+            return;
+          } else if (remaining <= fadeOut + 0.4) {
+            const peak = Math.min(TARGET_GAIN, TARGET_GAIN * (remaining / (fadeOut + 0.4)));
+            const mid = now + Math.min(0.25, remaining * 0.35);
+            this.activeGain.gain.linearRampToValueAtTime(peak, mid);
+            this.activeGain.gain.linearRampToValueAtTime(0, trackEndCtxTime);
+          } else {
+            this.activeGain.gain.linearRampToValueAtTime(TARGET_GAIN, now + 0.4);
+            this.activeGain.gain.setValueAtTime(TARGET_GAIN, trackEndCtxTime - fadeOut);
+            this.activeGain.gain.linearRampToValueAtTime(0, trackEndCtxTime);
+          }
         })
         .catch(() => {});
     } else if (this.fallbackAudio) {
